@@ -8,6 +8,6 @@
 - **Sem MFA**, sem rotação automática de chaves, sem auditoria externa.
 - **Hospedagem gratuita contínua** não encontrada (veja `hospedagem-gratuita.md`).
 - **Acessibilidade e responsividade:** axe-core em Chrome real (WCAG 2.2 AA + boas práticas) em 11 páginas, dois temas e 7 larguras (320 a 1920 px): 0 violações e 0 rolagem horizontal na versão final. O axe cobre cerca de metade dos critérios WCAG; **não houve leitor de tela real nem teste manual de teclado completo**.
-- **Dependências:** 1 vulnerabilidade moderada residual em `glob` via `@fastify/static`, não alcançável por entrada de usuário; justificativa e caminho de correção em `seguranca.md`.
+- **Dependências:** `npm audit` com 0 vulnerabilidades após atualizar `@fastify/static` para 11.x (ver `seguranca.md`).
 - **Limites de consumo** (taxa, corpo, fila por organização, chaves) são por processo de API; com várias réplicas da API o limite por IP/principal é multiplicado, pois o contador fica em memória.
 - O queue `claim` é global entre organizações (um pool de workers atende todas); isolamento vale para dados e API, não para capacidade.

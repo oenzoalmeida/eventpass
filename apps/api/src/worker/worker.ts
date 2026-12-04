@@ -313,7 +313,10 @@ export class Worker {
         concurrency: this.opts.concurrency,
         status: this.draining ? 'draining' : 'active',
         leaseSeconds: this.opts.leaseSeconds,
-        runningTaskIds: [...this.active.keys()],
+        runningTasks: [...this.active.values()].map((a) => ({
+          id: a.task.id,
+          attempt: a.task.attempt,
+        })),
         processedCount: this.processed,
         failedCount: this.failed,
       });

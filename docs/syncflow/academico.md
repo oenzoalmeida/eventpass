@@ -42,7 +42,7 @@ Revisão de `queue/core.ts` e `worker/worker.ts`:
 - **Heartbeat:** renova o lease de tarefas do próprio worker e informa `lost` quando perdeu a posse; o worker aborta o que perdeu e atende pedidos de cancelamento.
 - **Timeout e reaper:** recupera tarefas com lease vencido (`abandoned`) ou que passaram de `timeout_seconds + graça` (`timed_out`), em transação com `FOR UPDATE SKIP LOCKED`, respeitando `max_attempts` (vai para `dead`) e backoff com jitter.
 - **Concorrência claim × reaper × complete:** todos travam a mesma linha; o perdedor encontra o estado já mudado e não altera nada (conclusão retorna `false`).
-- **Ponto fraco registrado (baixo risco):** o heartbeat filtra por `locked_by`, não por `attempts`. Se o mesmo worker re-reivindicar a tarefa que o reaper recuperou, um ciclo antigo ainda vivo poderia estender o lease da nova tentativa. A conclusão continua protegida pelo fencing; o efeito é só um lease mais longo. Não corrigido nesta entrega por exigir mudar o contrato do heartbeat.
+- **Fencing do heartbeat (corrigido):** o heartbeat agora valida a posse por worker **e** tentativa (`locked_by` e `attempts`, via `unnest` das duplas id/tentativa). Uma execução antiga (tentativa N) não renova o lease da nova tentativa (N+1), mesmo que o mesmo worker a tenha reivindicado de novo; a tarefa volta em `lost` e o worker a aborta. Teste de regressão: `fencing do heartbeat: tentativa antiga não renova o lease de uma nova tentativa` (sem a correção ele falha: o heartbeat antigo era aceito).
 - **Entrega at-least-once** permanece (veja acima).
 
 ## Custo

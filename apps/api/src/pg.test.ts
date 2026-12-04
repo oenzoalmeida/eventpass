@@ -24,6 +24,7 @@ import {
   cancelTask,
   requeueTasks,
   ageQueuedTasks,
+  heartbeat,
 } from './queue/core.js';
 import { QueueLimitError } from './queue/errors.js';
 import { Worker } from './worker/worker.js';
@@ -221,6 +222,50 @@ describe('fila (Postgres real)', () => {
     expect(c2.id).toBe(t.id);
     expect(await complete(db, c1, 'w1', {})).toBe(false); // worker antigo, cercado
     expect(await complete(db, c2, 'w2', { ok: 1 })).toBe(true);
+  });
+
+  it('fencing do heartbeat: tentativa antiga não renova o lease de uma nova tentativa', async () => {
+    const { orgId } = await createOrg();
+    const t = await enqueue(db, orgId, {
+      queue: 'default',
+      type: 'demo.echo',
+      payload: { message: 'x' },
+      createdBy: 'test',
+    });
+    const hb = (attempt: number) => ({
+      workerId: 'w1',
+      hostname: 'h',
+      pid: 1,
+      version: 't',
+      concurrency: 1,
+      status: 'active' as const,
+      leaseSeconds: 600,
+      runningTasks: [{ id: t.id, attempt }],
+      processedCount: 0,
+      failedCount: 0,
+    });
+    const c1 = (await claim(db, 'w1', { leaseSeconds: 30 }))!;
+    expect(c1.attempt).toBe(1);
+    await db.raw()`UPDATE tasks SET lease_expires_at = now() - interval '1 second' WHERE id = ${t.id}`;
+    await reap(db, { graceSeconds: 0 });
+    await db.raw()`UPDATE tasks SET run_at = now() WHERE id = ${t.id}`;
+    // O MESMO worker reivindica de novo: tentativa 2.
+    const c2 = (await claim(db, 'w1', { leaseSeconds: 30 }))!;
+    expect(c2.id).toBe(t.id);
+    expect(c2.attempt).toBe(2);
+    const [before] = await db.raw()`SELECT lease_expires_at AS l FROM tasks WHERE id = ${t.id}`;
+    // Execução antiga (tentativa 1) ainda viva: o heartbeat dela é rejeitado e não mexe no lease.
+    const old = await heartbeat(db, hb(1));
+    expect(old.owned).toEqual([]);
+    expect(old.lost).toEqual([t.id]);
+    const [after] = await db.raw()`SELECT lease_expires_at AS l FROM tasks WHERE id = ${t.id}`;
+    expect(new Date(after.l).getTime()).toBe(new Date(before.l).getTime());
+    // A tentativa atual (2) renova normalmente.
+    const cur = await heartbeat(db, hb(2));
+    expect(cur.owned.map((o) => o.id)).toEqual([t.id]);
+    expect(cur.lost).toEqual([]);
+    const [renewed] = await db.raw()`SELECT lease_expires_at AS l FROM tasks WHERE id = ${t.id}`;
+    expect(new Date(renewed.l).getTime()).toBeGreaterThan(new Date(before.l).getTime() + 100_000);
   });
 
   it('cancela tarefa na fila e sinaliza cancelamento em execução', async () => {

@@ -13,9 +13,9 @@
 
 Limites: sem MFA, sem rotação automática de chaves, sem auditoria externa de segurança.
 
-## Vulnerabilidade residual (npm audit): 1 moderada
+## Vulnerabilidade residual (npm audit): resolvida
 
-- **Pacote afetado:** `glob` 13.0.7 (faixa vulnerável 13.0.5 a 14.0.5), dependência transitiva de `@fastify/static` 10.1.7, usada para servir o painel compilado. Aviso: GHSA-qxr8-q827-836c (padrões `ignore` sem o limite `braceExpandMax`, possível consumo excessivo de CPU/memória).
-- **Por que não é explorável aqui:** o aviso exige que um atacante controle os padrões `ignore` passados ao `glob`. O SyncFlow não passa entrada de usuário a `glob`; `@fastify/static` usa o diretório fixo do build (`WEB_DIST`) no início do processo. Nenhum caminho de requisição chega ao `glob`. Classificação: risco baixo na prática, severidade moderada no aviso.
-- **Correção segura possível:** `glob` 14.0.6 ou posterior corrige o problema. Tentativas desta auditoria: (1) forçar `glob` ^14.0.6 e ^15 com `overrides` do npm não resolveu a árvore (o npm manteve o 13.0.7 como inválido e, ao regenerar o lockfile, falhou com erro interno do npm); revertido, sem alterar o lockfile entregue. (2) O caminho limpo é atualizar `@fastify/static` para 11.x (depende de `glob` ^14), que é uma troca de versão principal. Não foi feita nesta etapa porque o pedido foi não ampliar o escopo e porque a troca precisa de teste próprio do servidor de arquivos estáticos (`static.test.ts`). O que já foi feito: removido o `netlify-cli` e fixado `minimatch` ^11.0.10 sob `glob`, o que eliminou a outra moderada.
-- **Sugestão:** atualizar `@fastify/static` para 11.x em PR separado, com o teste de estáticos e `npm audit` como critério.
+- **Antes:** 1 moderada, `glob` 13.0.7 (GHSA-qxr8-q827-836c, padrões `ignore` sem limite de expansão de chaves), transitiva de `@fastify/static` 10.1.7. Não era alcançável: o `glob` só recebia o diretório fixo do build.
+- **Correção aplicada (compatível, sem `overrides`):** `@fastify/static` 10.1.7 para 11.0.0, que depende de `glob` ^14 (instalado 14.0.7, fora da faixa vulnerável 13.0.5 a 14.0.5). Os `overrides` anteriores do `package.json` foram removidos.
+- **Verificação:** `npm audit` e `npm audit --omit=dev` com 0 vulnerabilidades; `static.test.ts` (arquivos estáticos, fallback da SPA, cabeçalhos), build, typecheck, lint, prettier, 4 testes da API, 10 do painel e 20 de Postgres passaram; o servidor de produção serve `index.html`, os assets e as rotas da SPA com 200.
+- **Histórico:** uma tentativa anterior de forçar `glob` por `overrides` do npm falhou e foi revertida; a atualização do `@fastify/static` é o caminho sem forçar nada.

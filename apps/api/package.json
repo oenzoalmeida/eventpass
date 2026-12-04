@@ -18,12 +18,12 @@
     "bench": "tsx --env-file-if-exists=../../.env src/bench/bench.ts"
   },
   "dependencies": {
-    "@syncflow/shared": "0.1.0",
     "@fastify/cookie": "^11.0.2",
     "@fastify/cors": "^11.0.1",
     "@fastify/helmet": "^13.0.1",
     "@fastify/rate-limit": "^10.3.0",
-    "@fastify/static": "^10.1.7",
+    "@fastify/static": "^11.0.0",
+    "@syncflow/shared": "0.1.0",
     "fastify": "^5.4.0",
     "postgres": "^3.4.9"
   },

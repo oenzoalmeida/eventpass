@@ -383,7 +383,8 @@ export interface HeartbeatInput {
   concurrency: number;
   status: 'active' | 'draining';
   leaseSeconds: number;
-  runningTaskIds: number[];
+  /** Tarefas em execução neste worker, com a tentativa (token de fencing) de cada uma. */
+  runningTasks: Array<{ id: number; attempt: number }>;
   processedCount: number;
   failedCount: number;
 }
@@ -413,16 +414,24 @@ export async function heartbeat(db: DbClient, hb: HeartbeatInput): Promise<Heart
       hb.failedCount,
     ],
   );
-  if (hb.runningTaskIds.length === 0) return { owned: [], lost: [] };
+  if (hb.runningTasks.length === 0) return { owned: [], lost: [] };
+  // A posse exige worker E tentativa: uma execução antiga (tentativa N) não renova o lease
+  // de uma nova tentativa (N+1) da mesma tarefa, ainda que o mesmo worker a tenha reivindicado de novo.
   const rows = await db.all<{ id: number; cancel_requested: boolean }>(
-    `UPDATE tasks SET lease_expires_at = now() + make_interval(secs => ?)
-     WHERE id = ANY(?::bigint[]) AND status = 'running' AND locked_by = ?
-     RETURNING id, cancel_requested`,
-    [hb.leaseSeconds, hb.runningTaskIds, hb.workerId],
+    `UPDATE tasks t SET lease_expires_at = now() + make_interval(secs => ?)
+     FROM unnest(?::bigint[], ?::int[]) AS r(id, attempt)
+     WHERE t.id = r.id AND t.attempts = r.attempt AND t.status = 'running' AND t.locked_by = ?
+     RETURNING t.id, t.cancel_requested`,
+    [
+      hb.leaseSeconds,
+      hb.runningTasks.map((r) => r.id),
+      hb.runningTasks.map((r) => r.attempt),
+      hb.workerId,
+    ],
   );
   const owned = rows.map((r) => ({ id: r.id, cancelRequested: r.cancel_requested }));
   const ownedIds = new Set(owned.map((o) => o.id));
-  return { owned, lost: hb.runningTaskIds.filter((id) => !ownedIds.has(id)) };
+  return { owned, lost: hb.runningTasks.map((r) => r.id).filter((id) => !ownedIds.has(id)) };
 }
 
 export async function markWorkerStopped(db: DbClient, workerId: string): Promise<void> {
