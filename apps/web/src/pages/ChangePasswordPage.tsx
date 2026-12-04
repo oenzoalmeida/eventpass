@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { changePasswordRequestSchema } from '@eventpass/shared';
+import { changePasswordRequestSchema } from '@syncflow/shared';
 import { Button, Card, CardDescription, PasswordInput } from '../components/ui';
 import { useAuth } from '../auth/useAuth';
 import { ApiRequestError } from '../lib/api';

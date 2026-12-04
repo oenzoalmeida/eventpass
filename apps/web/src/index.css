@@ -1,66 +1,67 @@
 @import 'tailwindcss';
 
-/* Modo escuro controlado pela classe .dark no <html> */
+/* Modo escuro controlado pela classe .dark no <html> (padrão: escuro, identidade de infraestrutura). */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Tokens semânticos: os componentes usam bg-surface, text-fg etc., nunca cores cruas. */
+/* Tokens semânticos: os componentes usam bg-surface, text-fg etc., nunca cores cruas.
+   Identidade SyncFlow: console de infraestrutura, azul-petróleo + âmbar, tipografia mono do sistema. */
 :root {
-  --ep-bg: oklch(0.95 0.02 285);
-  --ep-surface: oklch(0.985 0.008 285);
-  --ep-surface-muted: oklch(0.92 0.03 285);
-  --ep-fg: oklch(0.2 0.04 285);
-  --ep-fg-muted: oklch(0.46 0.04 285);
-  --ep-border: oklch(0.86 0.03 285);
-  --ep-border-strong: #6d6391;
-  --ep-primary: oklch(0.52 0.24 293);
-  --ep-primary-hover: oklch(0.46 0.24 293);
-  --ep-primary-fg: oklch(0.99 0 0);
-  --ep-success: oklch(0.6 0.18 145);
-  --ep-success-strong: oklch(0.5 0.16 145);
-  --ep-warning: oklch(0.68 0.15 75);
-  --ep-warning-strong: oklch(0.5 0.13 75);
-  --ep-danger: oklch(0.55 0.21 25);
-  --ep-ring: oklch(0.6 0.22 293);
+  --sf-bg: oklch(0.96 0.01 220);
+  --sf-surface: oklch(0.99 0.005 220);
+  --sf-surface-muted: oklch(0.93 0.015 220);
+  --sf-fg: oklch(0.22 0.03 240);
+  --sf-fg-muted: oklch(0.47 0.03 240);
+  --sf-border: oklch(0.87 0.015 230);
+  --sf-border-strong: oklch(0.6 0.05 240);
+  --sf-primary: oklch(0.55 0.11 220);
+  --sf-primary-hover: oklch(0.49 0.11 220);
+  --sf-primary-fg: oklch(0.99 0 0);
+  --sf-success: oklch(0.62 0.15 160);
+  --sf-success-strong: oklch(0.5 0.14 160);
+  --sf-warning: oklch(0.72 0.14 80);
+  --sf-warning-strong: oklch(0.55 0.12 80);
+  --sf-danger: oklch(0.55 0.19 25);
+  --sf-ring: oklch(0.6 0.11 220);
 }
 
 .dark {
-  --ep-bg: oklch(0.155 0.032 286);
-  --ep-surface: oklch(0.205 0.042 286);
-  --ep-surface-muted: oklch(0.25 0.05 286);
-  --ep-fg: oklch(0.96 0.012 285);
-  --ep-fg-muted: oklch(0.72 0.035 285);
-  --ep-border: oklch(0.34 0.055 286);
-  --ep-border-strong: #7a6fb0;
-  --ep-primary: oklch(0.66 0.235 293);
-  --ep-primary-hover: oklch(0.72 0.21 293);
-  --ep-primary-fg: oklch(0.14 0.03 286);
-  --ep-success: oklch(0.87 0.225 123);
-  --ep-success-strong: oklch(0.87 0.225 123);
-  --ep-warning: oklch(0.8 0.14 80);
-  --ep-warning-strong: oklch(0.8 0.14 80);
-  --ep-danger: oklch(0.7 0.17 25);
-  --ep-ring: oklch(0.7 0.2 293);
+  --sf-bg: oklch(0.16 0.02 240);
+  --sf-surface: oklch(0.2 0.025 240);
+  --sf-surface-muted: oklch(0.24 0.03 240);
+  --sf-fg: oklch(0.94 0.01 230);
+  --sf-fg-muted: oklch(0.7 0.025 235);
+  --sf-border: oklch(0.32 0.03 240);
+  --sf-border-strong: oklch(0.55 0.05 235);
+  --sf-primary: oklch(0.72 0.11 210);
+  --sf-primary-hover: oklch(0.78 0.1 210);
+  --sf-primary-fg: oklch(0.15 0.02 240);
+  --sf-success: oklch(0.78 0.15 160);
+  --sf-success-strong: oklch(0.78 0.15 160);
+  --sf-warning: oklch(0.8 0.13 80);
+  --sf-warning-strong: oklch(0.8 0.13 80);
+  --sf-danger: oklch(0.68 0.17 25);
+  --sf-ring: oklch(0.72 0.11 210);
   color-scheme: dark;
 }
 
 @theme inline {
-  --color-bg: var(--ep-bg);
-  --color-surface: var(--ep-surface);
-  --color-surface-muted: var(--ep-surface-muted);
-  --color-fg: var(--ep-fg);
-  --color-fg-muted: var(--ep-fg-muted);
-  --color-border: var(--ep-border);
-  --color-border-strong: var(--ep-border-strong);
-  --color-primary: var(--ep-primary);
-  --color-primary-hover: var(--ep-primary-hover);
-  --color-primary-fg: var(--ep-primary-fg);
-  --color-success: var(--ep-success);
-  --color-success-strong: var(--ep-success-strong);
-  --color-warning-strong: var(--ep-warning-strong);
-  --color-warning: var(--ep-warning);
-  --color-danger: var(--ep-danger);
-  --color-ring: var(--ep-ring);
-  --font-sans: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--sf-bg);
+  --color-surface: var(--sf-surface);
+  --color-surface-muted: var(--sf-surface-muted);
+  --color-fg: var(--sf-fg);
+  --color-fg-muted: var(--sf-fg-muted);
+  --color-border: var(--sf-border);
+  --color-border-strong: var(--sf-border-strong);
+  --color-primary: var(--sf-primary);
+  --color-primary-hover: var(--sf-primary-hover);
+  --color-primary-fg: var(--sf-primary-fg);
+  --color-success: var(--sf-success);
+  --color-success-strong: var(--sf-success-strong);
+  --color-warning: var(--sf-warning);
+  --color-warning-strong: var(--sf-warning-strong);
+  --color-danger: var(--sf-danger);
+  --color-ring: var(--sf-ring);
+  --font-sans: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
 }
 
 @layer base {
@@ -80,116 +81,36 @@
   }
 }
 
-@layer base {
-  @media print {
-    .no-print {
-      display: none !important;
-    }
-  }
-}
-
-/* Telas esqueleto: pulso suave; desligado quando o usuário prefere movimento reduzido */
-@keyframes ep-skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
-.ep-skeleton { animation: ep-skeleton-pulse 1.5s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .ep-skeleton { animation: none; }
-}
-
-/* ==========================================================================
-   PASSADA VISIVEL 2 (nov/2026) - toques estilo 21st.dev:
-   aurora animada, marquee de beneficios e borda viva nos cartoes.
-   Apenas apresentacao; nenhuma logica ou texto funcional alterado.
-   ========================================================================== */
-@keyframes ep-drift {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  33% { transform: translate3d(6%, -8%, 0) scale(1.15); }
-  66% { transform: translate3d(-5%, 6%, 0) scale(0.95); }
-}
-@keyframes ep-marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-@property --ep-angle {
-  syntax: '<angle>';
-  initial-value: 0deg;
-  inherits: false;
-}
-@keyframes ep-border-spin {
-  to { --ep-angle: 360deg; }
-}
-.ep-aurora {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(72px);
-  opacity: 0.35;
-  pointer-events: none;
-  animation: ep-drift 14s ease-in-out infinite;
-}
-.ep-marquee { overflow: hidden; white-space: nowrap; }
-.ep-marquee-track {
-  display: inline-flex;
-  gap: 2.5rem;
-  padding-right: 2.5rem;
-  animation: ep-marquee 22s linear infinite;
-}
-.ep-card-live { position: relative; }
-.ep-card-live::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  background: conic-gradient(from var(--ep-angle), var(--ep-primary), var(--ep-success), var(--ep-primary));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  animation: ep-border-spin 6s linear infinite;
-  opacity: 0.8;
-  pointer-events: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ep-aurora, .ep-marquee-track, .ep-card-live::before { animation: none; }
-}
-
-/* Correção mobile: nada pode empurrar a página além da viewport. */
 html, body { overflow-x: clip; }
-.ep-marquee { max-width: 100%; min-width: 0; }
 
-/* ==========================================================================
-   TELA DE LOGIN (nov/2026) - noite de festival
-   Cena escura de show atrás do cartão: holofotes em cunha, bokeh colorido
-   (violeta, lima, ciano) e cartão de vidro. Os tokens semânticos são
-   redefinidos só dentro de .login-scene, então o cartão, os campos e o
-   botão se adaptam sem tocar no resto do app. Só apresentação.
-   ========================================================================== */
-.login-scene {
-  --ep-surface: oklch(0.27 0.05 286 / 0.62);
-  --ep-surface-muted: oklch(0.34 0.06 286 / 0.7);
-  --ep-fg: oklch(0.96 0.012 285);
-  --ep-fg-muted: oklch(0.78 0.035 285);
-  --ep-border: oklch(1 0 0 / 0.16);
-  --ep-border-strong: oklch(1 0 0 / 0.32);
-  --ep-primary: oklch(0.7 0.24 293);
-  --ep-primary-hover: oklch(0.76 0.22 293);
-  --ep-primary-fg: oklch(0.16 0.03 286);
+/* Telas esqueleto: pulso suave; desligado quando o usuário prefere movimento reduzido. */
+@keyframes sf-skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+.sf-skeleton { animation: sf-skeleton-pulse 1.5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .sf-skeleton { animation: none; }
 }
+
+/* Tela de login: fundo escuro de console, com grade sutil. Só apresentação. */
 .login-scene-bg {
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
   background:
-    conic-gradient(from 180deg at 18% -8%, transparent 42%, oklch(0.66 0.235 293 / 0.16) 50%, transparent 58%),
-    conic-gradient(from 180deg at 82% -8%, transparent 42%, oklch(0.87 0.225 123 / 0.1) 50%, transparent 58%),
-    radial-gradient(240px 240px at 12% 30%, oklch(0.66 0.235 293 / 0.35), transparent 70%),
-    radial-gradient(200px 200px at 85% 22%, oklch(0.87 0.225 123 / 0.22), transparent 70%),
-    radial-gradient(280px 280px at 78% 78%, oklch(0.7 0.15 220 / 0.28), transparent 70%),
-    radial-gradient(180px 180px at 25% 85%, oklch(0.65 0.19 330 / 0.25), transparent 70%),
-    linear-gradient(165deg, oklch(0.17 0.04 286), oklch(0.23 0.07 293) 55%, oklch(0.19 0.05 300));
+    radial-gradient(700px 400px at 80% -10%, oklch(0.5 0.1 220 / 0.25), transparent 70%),
+    radial-gradient(600px 400px at 10% 110%, oklch(0.55 0.12 160 / 0.15), transparent 70%),
+    repeating-linear-gradient(0deg, transparent 0 31px, oklch(1 0 0 / 0.03) 31px 32px),
+    repeating-linear-gradient(90deg, transparent 0 31px, oklch(1 0 0 / 0.03) 31px 32px),
+    linear-gradient(170deg, oklch(0.15 0.02 240), oklch(0.19 0.03 230) 60%, oklch(0.16 0.025 250));
 }
-.login-glass {
-  backdrop-filter: blur(18px) saturate(1.25);
-  -webkit-backdrop-filter: blur(18px) saturate(1.25);
-  box-shadow: 0 24px 70px oklch(0.1 0.03 286 / 0.55);
+.login-scene {
+  --sf-surface: oklch(0.21 0.025 240 / 0.85);
+  --sf-surface-muted: oklch(0.26 0.03 240 / 0.9);
+  --sf-fg: oklch(0.94 0.01 230);
+  --sf-fg-muted: oklch(0.72 0.025 235);
+  --sf-border: oklch(1 0 0 / 0.14);
+  --sf-border-strong: oklch(1 0 0 / 0.3);
+  --sf-primary: oklch(0.75 0.11 210);
+  --sf-primary-hover: oklch(0.8 0.1 210);
+  --sf-primary-fg: oklch(0.15 0.02 240);
 }

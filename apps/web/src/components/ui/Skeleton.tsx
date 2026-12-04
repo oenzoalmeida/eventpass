@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 
 /** Bloco de esqueleto: placeholder no formato do conteúdo que está chegando. */
 export function Skeleton({ className = '', style }: { className?: string; style?: CSSProperties }) {
-  return <span aria-hidden="true" className={`ep-skeleton block rounded-md bg-surface-muted ${className}`} style={style} />;
+  return <span aria-hidden="true" className={`sf-skeleton block rounded-md bg-surface-muted ${className}`} style={style} />;
 }
 
 function Status({ label }: { label: string }) {
