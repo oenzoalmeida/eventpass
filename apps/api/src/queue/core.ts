@@ -1,7 +1,12 @@
 import { TASK_TYPE_SCHEMAS, type TaskType } from '@syncflow/shared';
 import type { DbClient } from '../db/client.js';
 import { backoffMs, type BackoffOptions } from './backoff.js';
-import { InvalidPayloadError, QueueNotFoundError, UnknownTaskTypeError } from './errors.js';
+import {
+  InvalidPayloadError,
+  QueueLimitError,
+  QueueNotFoundError,
+  UnknownTaskTypeError,
+} from './errors.js';
 
 /**
  * Núcleo da fila persistente em PostgreSQL.
@@ -43,6 +48,8 @@ export interface EnqueueInput {
   timeoutSeconds?: number;
   idempotencyKey?: string;
   createdBy: string;
+  /** Limite de tarefas em fila da organização; omitido = sem limite. */
+  maxQueued?: number;
 }
 
 export interface EnqueueResult {
@@ -76,6 +83,15 @@ export async function enqueue(
 ): Promise<EnqueueResult> {
   const payload = validatePayload(input.type, input.payload);
   return db.transaction(async (tx) => {
+    // Limite flexível por organização (a contagem não é serializada: pode ser excedida por poucas
+    // tarefas sob envio simultâneo; o objetivo é conter abuso, não impor uma cota exata).
+    if (input.maxQueued !== undefined) {
+      const c = await tx.get<{ n: number }>(
+        `SELECT count(*)::int AS n FROM tasks WHERE org_id = ? AND status = 'queued'`,
+        [orgId],
+      );
+      if ((c?.n ?? 0) >= input.maxQueued) throw new QueueLimitError(input.maxQueued);
+    }
     const queue = await tx.get<{
       id: number;
       default_max_attempts: number;
@@ -595,4 +611,45 @@ export async function appendLog(
     'INSERT INTO task_logs (org_id, task_id, attempt, level, message, fields) VALUES (?, ?, ?, ?, ?, ?::jsonb)',
     [task.orgId, task.id, task.attempt, level, message.slice(0, 2000), json(fields)],
   );
+}
+
+export interface AgingOptions {
+  /** Espera, em segundos, entre aumentos de prioridade de uma mesma tarefa. 0 desativa. */
+  afterSeconds?: number;
+  /** Quanto a prioridade sobe a cada passo. */
+  step?: number;
+  /** Aumento total máximo sobre a prioridade original (a prioridade nunca passa de 100). */
+  maxBoost?: number;
+  /** Máximo de tarefas atualizadas por chamada. */
+  batch?: number;
+}
+
+/**
+ * Envelhecimento de prioridade. Cada tarefa elegível que espera há mais de `afterSeconds`
+ * (desde o último aumento ou, na primeira vez, desde `run_at`) sobe `step` pontos, até `maxBoost`.
+ * Com empates em 100, vale a ordem de `run_at`: a tarefa mais antiga passa na frente, então
+ * nenhuma tarefa espera para sempre sob carga contínua. Seguro para vários workers (SKIP LOCKED).
+ * Devolve quantas tarefas subiram.
+ */
+export async function ageQueuedTasks(db: DbClient, opts: AgingOptions = {}): Promise<number> {
+  const after = opts.afterSeconds ?? 300;
+  if (after <= 0) return 0;
+  const step = opts.step ?? 5;
+  const maxBoost = opts.maxBoost ?? 100;
+  const res = await db.run(
+    `UPDATE tasks t
+        SET priority = t.priority + LEAST(?::int, ?::int - t.priority_boost, 100 - t.priority),
+            priority_boost = t.priority_boost + LEAST(?::int, ?::int - t.priority_boost, 100 - t.priority),
+            aged_at = now(), updated_at = now()
+      WHERE t.id IN (
+        SELECT id FROM tasks
+         WHERE status = 'queued' AND run_at <= now() - make_interval(secs => ?::int)
+           AND COALESCE(aged_at, run_at) <= now() - make_interval(secs => ?::int)
+           AND priority < 100 AND priority_boost < ?::int
+         ORDER BY COALESCE(aged_at, run_at)
+         LIMIT ?::int
+         FOR UPDATE SKIP LOCKED)`,
+    [step, maxBoost, step, maxBoost, after, after, maxBoost, opts.batch ?? 500],
+  );
+  return res.rowCount;
 }

@@ -10,6 +10,7 @@ import {
   heartbeat,
   markWorkerStopped,
   reap,
+  ageQueuedTasks,
   validatePayload,
   type ClaimedTask,
 } from '../queue/core.js';
@@ -341,6 +342,12 @@ export class Worker {
         offlineAfterSeconds: this.opts.leaseSeconds,
         backoff: this.opts.backoff,
       });
+      const aged = await ageQueuedTasks(this.db, {
+        afterSeconds: Number(process.env.AGING_AFTER_SECONDS ?? 300),
+        step: Number(process.env.AGING_STEP ?? 5),
+        maxBoost: Number(process.env.AGING_MAX_BOOST ?? 100),
+      });
+      if (aged > 0) this.log('info', 'prioridade envelhecida', { tasks: aged });
       for (const r of res.reaped)
         this.log('warn', 'tarefa recuperada', {
           taskId: r.id,

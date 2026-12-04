@@ -8,7 +8,12 @@ import {
 } from '@syncflow/shared';
 import { requirePermission } from '../auth/plugin.js';
 import { cancelTask, enqueue, requeueTasks } from '../queue/core.js';
-import { InvalidPayloadError, QueueNotFoundError, UnknownTaskTypeError } from '../queue/errors.js';
+import {
+  InvalidPayloadError,
+  QueueLimitError,
+  QueueNotFoundError,
+  UnknownTaskTypeError,
+} from '../queue/errors.js';
 import { iso, parseOr400 } from './util.js';
 
 interface TaskRow {
@@ -125,31 +130,48 @@ export async function taskRoutes(app: FastifyInstance) {
     return { tasks: page, nextBefore: rows.length > q.limit ? page[page.length - 1]!.id : null };
   });
 
-  app.post('/api/tasks', write, async (request, reply) => {
-    const body = parseOr400(createTaskRequestSchema, request.body, reply);
-    if (!body) return;
-    const p = request.principal!;
-    try {
-      const res = await enqueue(app.db, p.orgId, { ...body, createdBy: p.actor });
-      const row = await app.db.get<TaskRow>(`${TASK_SELECT} WHERE t.id = ? AND t.org_id = ?`, [
-        res.id,
-        p.orgId,
-      ]);
-      return reply
-        .code(res.deduplicated ? 200 : 201)
-        .send({ task: toTask(row!), deduplicated: res.deduplicated });
-    } catch (err) {
-      if (err instanceof QueueNotFoundError)
-        return reply.code(404).send({ error: 'queue_not_found', message: err.message });
-      if (err instanceof InvalidPayloadError)
+  const maxQueued = Number(process.env.ORG_MAX_QUEUED_TASKS ?? 10_000);
+  app.post(
+    '/api/tasks',
+    {
+      ...write,
+      config: {
+        rateLimit: {
+          max: Number(process.env.TASK_CREATE_PER_MINUTE ?? 300),
+          timeWindow: '1 minute',
+          keyGenerator: (req: { principal: { actor: string } | null; ip: string }) =>
+            req.principal?.actor ?? req.ip,
+        },
+      },
+    },
+    async (request, reply) => {
+      const body = parseOr400(createTaskRequestSchema, request.body, reply);
+      if (!body) return;
+      const p = request.principal!;
+      try {
+        const res = await enqueue(app.db, p.orgId, { ...body, createdBy: p.actor, maxQueued });
+        const row = await app.db.get<TaskRow>(`${TASK_SELECT} WHERE t.id = ? AND t.org_id = ?`, [
+          res.id,
+          p.orgId,
+        ]);
         return reply
-          .code(400)
-          .send({ error: 'invalid_payload', message: err.message, issues: err.issues });
-      if (err instanceof UnknownTaskTypeError)
-        return reply.code(400).send({ error: 'unknown_task_type', message: err.message });
-      throw err;
-    }
-  });
+          .code(res.deduplicated ? 200 : 201)
+          .send({ task: toTask(row!), deduplicated: res.deduplicated });
+      } catch (err) {
+        if (err instanceof QueueNotFoundError)
+          return reply.code(404).send({ error: 'queue_not_found', message: err.message });
+        if (err instanceof InvalidPayloadError)
+          return reply
+            .code(400)
+            .send({ error: 'invalid_payload', message: err.message, issues: err.issues });
+        if (err instanceof UnknownTaskTypeError)
+          return reply.code(400).send({ error: 'unknown_task_type', message: err.message });
+        if (err instanceof QueueLimitError)
+          return reply.code(429).send({ error: 'queue_limit_reached', message: err.message });
+        throw err;
+      }
+    },
+  );
 
   app.get('/api/tasks/:id', read, async (request, reply) => {
     const params = parseOr400(idParam, request.params, reply);

@@ -22,6 +22,7 @@ export async function buildApp(env: Env, db: DbClient) {
   const app = Fastify({
     logger: env.NODE_ENV === 'test' ? false : { level: 'info' },
     trustProxy: env.NODE_ENV === 'production',
+    bodyLimit: 64 * 1024,
   });
 
   app.decorate('db', db);
@@ -37,7 +38,13 @@ export async function buildApp(env: Env, db: DbClient) {
   });
   await app.register(cors, { origin: env.WEB_ORIGIN, credentials: true });
   await app.register(cookie);
-  await app.register(rateLimit, { global: false });
+  // Teto geral por IP; rotas sensíveis (login, criação de tarefas) têm limites próprios, mais baixos.
+  await app.register(rateLimit, {
+    global: true,
+    max: Number(process.env.RATE_LIMIT_PER_MINUTE ?? 1200),
+    timeWindow: '1 minute',
+    allowList: (req) => req.url === '/api/health',
+  });
 
   // Bloqueia requisições que alteram estado sem JSON: com cookie SameSite=Strict,
   // isso fecha a porta para CSRF via formulários HTML de outros sites.

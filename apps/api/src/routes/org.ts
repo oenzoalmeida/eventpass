@@ -119,6 +119,15 @@ export async function orgRoutes(app: FastifyInstance) {
     const body = parseOr400(createApiKeyRequestSchema, request.body, reply);
     if (!body) return;
     const p = request.principal!;
+    const active = await app.db.get<{ n: number }>(
+      'SELECT count(*)::int AS n FROM api_keys WHERE org_id = ? AND revoked_at IS NULL',
+      [p.orgId],
+    );
+    if ((active?.n ?? 0) >= 50)
+      return reply.code(409).send({
+        error: 'api_key_limit',
+        message: 'Limite de 50 chaves de API ativas. Revogue alguma antes de criar outra.',
+      });
     const key = await createApiKey(app.db, p.orgId, p.user?.id ?? null, body.name, body.role);
     // O segredo aparece apenas nesta resposta.
     return reply.code(201).send({ id: key.id, prefix: key.prefix, secret: key.secret });

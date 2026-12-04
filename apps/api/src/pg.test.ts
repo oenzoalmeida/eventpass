@@ -15,7 +15,17 @@ import { loadEnv } from './env.js';
 import { connect, migratePostgres } from './db/index.js';
 import type { PgClient } from './db/pg.js';
 import { hashPassword } from './auth/password.js';
-import { enqueue, claim, complete, fail, reap, cancelTask, requeueTasks } from './queue/core.js';
+import {
+  enqueue,
+  claim,
+  complete,
+  fail,
+  reap,
+  cancelTask,
+  requeueTasks,
+  ageQueuedTasks,
+} from './queue/core.js';
+import { QueueLimitError } from './queue/errors.js';
 import { Worker } from './worker/worker.js';
 
 const DATABASE_URL =
@@ -358,6 +368,154 @@ describe('worker (em processo, Postgres real)', () => {
     expect(ledger.n).toBe(1);
     expect(ledger.total).toBe(500);
   }, 30_000);
+});
+
+// ---------------------------------------------------------------------------
+// Envelhecimento de prioridade e limites de consumo
+// ---------------------------------------------------------------------------
+
+describe('envelhecimento de prioridade e limites', () => {
+  it('sem envelhecimento a prioridade alta passa na frente; com envelhecimento a tarefa antiga alcança e passa', async () => {
+    const { orgId } = await createOrg();
+    const old = await enqueue(db, orgId, {
+      queue: 'default',
+      type: 'demo.echo',
+      payload: { message: 'antiga' },
+      priority: 0,
+      createdBy: 'test',
+    });
+    await db.raw()`UPDATE tasks SET run_at = now() - interval '2 hours' WHERE id = ${old.id}`;
+    const fresh = await enqueue(db, orgId, {
+      queue: 'default',
+      type: 'demo.echo',
+      payload: { message: 'nova' },
+      priority: 100,
+      createdBy: 'test',
+    });
+
+    // Ainda sem envelhecer: a de prioridade 100 é a primeira.
+    expect(await ageQueuedTasks(db, { afterSeconds: 0 })).toBe(0); // 0 desativa
+    // Dois passos de 50 levam a prioridade 0 a 100, e o run_at mais antigo desempata.
+    for (let i = 0; i < 2; i++) {
+      await db.raw()`UPDATE tasks SET aged_at = now() - interval '1 hour' WHERE id = ${old.id}`;
+      expect(
+        await ageQueuedTasks(db, { afterSeconds: 1, step: 50, maxBoost: 100 }),
+      ).toBeGreaterThanOrEqual(1);
+    }
+    const [row] = await db.raw()`SELECT priority, priority_boost FROM tasks WHERE id = ${old.id}`;
+    expect(row.priority).toBe(100);
+    expect(row.priority_boost).toBe(100);
+    const first = (await claim(db, 'w1', { leaseSeconds: 30 }))!;
+    expect(first.id).toBe(old.id);
+    const second = (await claim(db, 'w1', { leaseSeconds: 30 }))!;
+    expect(second.id).toBe(fresh.id);
+  });
+
+  it('o aumento respeita o teto maxBoost e não passa de 100', async () => {
+    const { orgId } = await createOrg();
+    const t = await enqueue(db, orgId, {
+      queue: 'default',
+      type: 'demo.echo',
+      payload: { message: 'x' },
+      priority: 40,
+      createdBy: 'test',
+    });
+    await db.raw()`UPDATE tasks SET run_at = now() - interval '2 hours' WHERE id = ${t.id}`;
+    for (let i = 0; i < 5; i++) {
+      await db.raw()`UPDATE tasks SET aged_at = now() - interval '1 hour' WHERE id = ${t.id}`;
+      await ageQueuedTasks(db, { afterSeconds: 1, step: 10, maxBoost: 25 });
+    }
+    const [row] = await db.raw()`SELECT priority, priority_boost FROM tasks WHERE id = ${t.id}`;
+    expect(row.priority_boost).toBe(25);
+    expect(row.priority).toBe(65);
+  });
+
+  it('limite de tarefas em fila por organização', async () => {
+    const a = await createOrg();
+    const b = await createOrg();
+    for (let i = 0; i < 2; i++)
+      await enqueue(db, a.orgId, {
+        queue: 'default',
+        type: 'demo.echo',
+        payload: { message: 'x' },
+        createdBy: 'test',
+        maxQueued: 2,
+      });
+    await expect(
+      enqueue(db, a.orgId, {
+        queue: 'default',
+        type: 'demo.echo',
+        payload: { message: 'x' },
+        createdBy: 'test',
+        maxQueued: 2,
+      }),
+    ).rejects.toBeInstanceOf(QueueLimitError);
+    // Outra organização não é afetada.
+    await expect(
+      enqueue(db, b.orgId, {
+        queue: 'default',
+        type: 'demo.echo',
+        payload: { message: 'x' },
+        createdBy: 'test',
+        maxQueued: 2,
+      }),
+    ).resolves.toBeDefined();
+  });
+
+  it('API: corpo grande e tipo desconhecido são rejeitados; comando arbitrário não existe', async () => {
+    const { email } = await createOrg();
+    const cookie = await login(email);
+    const headers = { cookie, 'content-type': 'application/json' };
+    const big = await app.inject({
+      method: 'POST',
+      url: '/api/tasks',
+      headers,
+      payload: JSON.stringify({
+        queue: 'default',
+        type: 'demo.echo',
+        payload: { message: 'x'.repeat(200_000) },
+      }),
+    });
+    expect(big.statusCode).toBe(413);
+    for (const type of ['shell', 'exec', 'demo.shell', 'node']) {
+      const r = await app.inject({
+        method: 'POST',
+        url: '/api/tasks',
+        headers,
+        payload: { queue: 'default', type, payload: { cmd: 'id' } },
+      });
+      expect(r.statusCode).toBe(400);
+    }
+    // Campos extras no payload de um tipo válido são descartados, nunca executados.
+    const ok = await app.inject({
+      method: 'POST',
+      url: '/api/tasks',
+      headers,
+      payload: {
+        queue: 'default',
+        type: 'demo.echo',
+        payload: { message: 'oi', command: 'rm -rf /' },
+      },
+    });
+    expect(ok.statusCode).toBe(201);
+    const [t] = await db.raw()`SELECT payload FROM tasks ORDER BY id DESC LIMIT 1`;
+    expect(t.payload).toEqual({ message: 'oi' });
+    // Limites do tipo: iterações acima do máximo, espera acima do máximo.
+    const cpu = await app.inject({
+      method: 'POST',
+      url: '/api/tasks',
+      headers,
+      payload: { queue: 'default', type: 'demo.cpu', payload: { iterations: 50_000_000 } },
+    });
+    expect(cpu.statusCode).toBe(400);
+    const slp = await app.inject({
+      method: 'POST',
+      url: '/api/tasks',
+      headers,
+      payload: { queue: 'default', type: 'demo.sleep', payload: { ms: 10_000_000 } },
+    });
+    expect(slp.statusCode).toBe(400);
+  });
 });
 
 // ---------------------------------------------------------------------------

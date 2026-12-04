@@ -23,3 +23,11 @@ export class UnknownTaskTypeError extends Error {
     super(`Tipo de tarefa desconhecido: ${taskType}.`);
   }
 }
+
+export class QueueLimitError extends Error {
+  constructor(public limit: number) {
+    super(
+      `A organização atingiu o limite de ${limit} tarefas na fila. Aguarde o processamento ou cancele tarefas.`,
+    );
+  }
+}
