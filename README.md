@@ -2,7 +2,7 @@
 
 Plataforma distribuída de processamento de tarefas, derivada do EventPass. Node, TypeScript, React e **Postgres como única infraestrutura de fila** (`FOR UPDATE SKIP LOCKED`; sem Redis nem RabbitMQ).
 
-> Estado: PR para auditoria. O app EventPass publicado não foi alterado. O original está preservado na branch `preserve/eventpass-original-fb497a8` (SHA `fb497a8f88261a2a21852c51a4a9ecdff8947984`).
+> Estado: auditado e mesclado (PR #38, 04/12/2026). Disponibilização inicial pelo GitHub, Docker Compose e documentação, **sem hospedagem online**. Este repositório foi renomeado de `eventpass` para `syncflow` (mesmo repositório: ID, histórico e data de criação preservados). O app EventPass publicado na AWS não foi alterado. O código original está preservado na branch `preserve/eventpass-original-fb497a8` (SHA `fb497a8f88261a2a21852c51a4a9ecdff8947984`).
 
 ## O que existe
 
