@@ -1,7 +1,7 @@
 import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
-const STORAGE_KEY = 'eventpass-theme';
+const STORAGE_KEY = 'syncflow-theme';
 
 interface ThemeContextValue {
   preference: ThemePreference;

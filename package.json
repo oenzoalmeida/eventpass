@@ -1,5 +1,5 @@
 {
-  "name": "eventpass",
+  "name": "syncflow",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -11,19 +11,19 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "dev": "npm run build -w @eventpass/shared && concurrently -n api,web -c blue,magenta \"npm run dev -w @eventpass/api\" \"npm run dev -w @eventpass/web\"",
-    "build": "npm run build -w @eventpass/shared && npm run build -w @eventpass/api && npm run build -w @eventpass/web",
-    "typecheck": "npm run build -w @eventpass/shared && npm run typecheck --workspaces --if-present",
+    "dev": "npm run build -w @syncflow/shared && concurrently -n api,web -c blue,magenta \"npm run dev -w @syncflow/api\" \"npm run dev -w @syncflow/web\"",
+    "build": "npm run build -w @syncflow/shared && npm run build -w @syncflow/api && npm run build -w @syncflow/web",
+    "typecheck": "npm run build -w @syncflow/shared && npm run typecheck --workspaces --if-present",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "npm run build -w @eventpass/shared && npm run test --workspaces --if-present",
-    "db:migrate": "npm run build -w @eventpass/shared && npm run db:migrate -w @eventpass/api",
-    "admin:create": "npm run build -w @eventpass/shared && npm run admin:create -w @eventpass/api",
-    "start": "WEB_DIST=../web/dist NODE_ENV=production npm run start -w @eventpass/api",
-    "db:seed": "npm run build -w @eventpass/shared && npm run db:seed -w @eventpass/api",
-    "db:backup": "npm run build -w @eventpass/shared && npm run db:backup -w @eventpass/api",
-    "test:pg": "npm run build -w @eventpass/shared && npm run test:pg -w @eventpass/api"
+    "test": "npm run build -w @syncflow/shared && npm run test --workspaces --if-present",
+    "db:migrate": "npm run build -w @syncflow/shared && npm run db:migrate -w @syncflow/api",
+    "admin:create": "npm run build -w @syncflow/shared && npm run admin:create -w @syncflow/api",
+    "start": "WEB_DIST=../web/dist NODE_ENV=production npm run start -w @syncflow/api",
+    "db:seed": "npm run build -w @syncflow/shared && npm run db:seed -w @syncflow/api",
+    "db:backup": "npm run build -w @syncflow/shared && npm run db:backup -w @syncflow/api",
+    "test:pg": "npm run build -w @syncflow/shared && npm run test:pg -w @syncflow/api"
   },
   "devDependencies": {
     "@eslint/js": "^9.29.0",

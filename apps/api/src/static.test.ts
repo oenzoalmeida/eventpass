@@ -13,14 +13,14 @@ afterEach(async () => app.close());
 describe('servindo o frontend', () => {
   it('entrega o index.html para rotas da SPA e 404 JSON para /api', async () => {
     const dist = mkdtempSync(join(tmpdir(), 'ep-web-'));
-    writeFileSync(join(dist, 'index.html'), '<!doctype html><title>EventPass</title>');
+    writeFileSync(join(dist, 'index.html'), '<!doctype html><title>SyncFlow</title>');
     const db = openDatabase(':memory:');
     migrate(db);
     app = await buildApp(loadEnv({ NODE_ENV: 'test', WEB_DIST: dist }), db);
 
     const page = await app.inject({ method: 'GET', url: '/e/algum-evento' });
     expect(page.statusCode).toBe(200);
-    expect(page.body).toContain('EventPass');
+    expect(page.body).toContain('SyncFlow');
     expect(page.headers['content-security-policy']).toContain("default-src 'self'");
 
     const privateRoutes = ['/admin', '/admin/eventos', '/ingresso/token-ficticio?origem=teste'];

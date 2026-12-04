@@ -3,7 +3,7 @@
 // PROPOSTA A: modo escuro é o padrão da identidade "Modo Festival".
 (function () {
   try {
-    var t = localStorage.getItem('eventpass-theme');
+    var t = localStorage.getItem('syncflow-theme');
     document.documentElement.classList.toggle('dark', t !== 'light');
   } catch {
     document.documentElement.classList.add('dark');

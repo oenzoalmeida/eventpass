@@ -7,12 +7,15 @@ import type { FastifyError } from 'fastify';
 import type { Env } from './env.js';
 import type { DbClient } from './db/client.js';
 import { purgeExpiredSessions } from './auth/sessions.js';
-import { loadAdmin } from './auth/plugin.js';
+import { loadPrincipal } from './auth/plugin.js';
 import { healthRoutes } from './routes/health.js';
 import { authRoutes } from './routes/auth.js';
-import { adminEventRoutes } from './routes/admin-events.js';
-import { adminAttendanceRoutes } from './routes/admin-attendance.js';
-import { publicRoutes } from './routes/public.js';
+import { taskRoutes } from './routes/tasks.js';
+import { queueRoutes } from './routes/queues.js';
+import { workerRoutes } from './routes/workers.js';
+import { metricsRoutes } from './routes/metrics.js';
+import { orgRoutes } from './routes/org.js';
+import { buildOpenApi } from './openapi.js';
 import { serveWeb } from './static.js';
 
 export async function buildApp(env: Env, db: DbClient) {
@@ -22,12 +25,11 @@ export async function buildApp(env: Env, db: DbClient) {
   });
 
   app.decorate('db', db);
-  app.decorateRequest('admin', null);
+  app.decorateRequest('principal', null);
 
   await app.register(helmet, {
     contentSecurityPolicy: {
       directives: {
-        // QR Code é SVG inline; imagens data: cobrem ícones gerados.
         'img-src': ["'self'", 'data:'],
         'connect-src': ["'self'"],
       },
@@ -50,7 +52,7 @@ export async function buildApp(env: Env, db: DbClient) {
       }
     }
   });
-  app.addHook('preHandler', loadAdmin(db));
+  app.addHook('preHandler', loadPrincipal(db));
   // Erros transientes (ex.: conexão Postgres) retornam o mesmo contrato
   // {error, message} das respostas de erro intencionais, com log do causador.
   app.setErrorHandler((err: FastifyError, request, reply) => {
@@ -88,9 +90,13 @@ export async function buildApp(env: Env, db: DbClient) {
 
   await app.register(healthRoutes);
   await app.register(authRoutes(env));
-  await app.register(adminEventRoutes);
-  await app.register(adminAttendanceRoutes);
-  await app.register(publicRoutes);
+  await app.register(taskRoutes);
+  await app.register(queueRoutes);
+  await app.register(workerRoutes);
+  await app.register(metricsRoutes);
+  await app.register(orgRoutes);
+  const openapi = buildOpenApi('0.1.0');
+  app.get('/api/openapi.json', async () => openapi);
   if (env.WEB_DIST) await serveWeb(app, env.WEB_DIST);
 
   return app;

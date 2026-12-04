@@ -1,43 +1,31 @@
 /**
- * Interface assíncrona de acesso ao banco, com duas implementações:
- * SQLite (`sqlite-client.ts`, versão de referência) e PostgreSQL (`pg.ts`,
- * compatível com Neon e ambientes serverless).
- *
- * As consultas são escritas com placeholders `?`; a implementação de Postgres
- * converte para `$1, $2…`.
+ * Interface assíncrona de acesso ao PostgreSQL (implementada em pg.ts).
+ * As consultas usam placeholders `?`, convertidos para `$1, $2…`.
+ * Evite o operador jsonb `?` nas consultas: use jsonb_exists().
  */
-export type DbDialect = 'sqlite' | 'postgres';
-
 export interface RunResult {
-  /** Id da linha inserida; presente quando a instrução usa RETURNING id. */
+  /** Id da primeira linha retornada (quando a instrução usa RETURNING id). */
   insertId?: number;
   rowCount: number;
 }
 
 export interface DbClient {
-  readonly dialect: DbDialect;
   get<T = unknown>(sql: string, params?: unknown[]): Promise<T | null>;
   all<T = unknown>(sql: string, params?: unknown[]): Promise<T[]>;
   run(sql: string, params?: unknown[]): Promise<RunResult>;
-  /**
-   * Serializa transações concorrentes na mesma chave (controle de vagas,
-   * idempotência do check-in). Em Postgres usa pg_advisory_xact_lock;
-   * em SQLite é no-op porque BEGIN IMMEDIATE já serializa escritores.
-   * Só é garantida dentro de `transaction`.
-   */
+  /** Trava consultiva de transação (pg_advisory_xact_lock); só vale dentro de `transaction`. */
   lock(key: number | string): Promise<void>;
   transaction<T>(fn: (tx: DbClient) => Promise<T>): Promise<T>;
   close(): Promise<void>;
 }
 
-/** Converte placeholders `?` para `$1, $2…` (dialeto Postgres). */
+/** Converte placeholders `?` para `$1, $2…`, ignorando literais entre aspas. */
 export function toPgPlaceholders(sql: string): string {
   let out = '';
   let n = 0;
   for (let i = 0; i < sql.length; i++) {
     const ch = sql[i]!;
     if (ch === "'" || ch === '"') {
-      // Copia literais de string sem interpretar '?' dentro deles.
       const quote = ch;
       out += ch;
       while (i + 1 < sql.length) {
