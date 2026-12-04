@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-04T18:08:55.443Z",
+  "axe": "axe-core",
+  "runs": 22,
+  "widths": [
+    1280
+  ],
+  "themes": [
+    "dark",
+    "light"
+  ],
+  "pages": [
+    "login",
+    "visao-geral",
+    "tarefas",
+    "nova-tarefa",
+    "detalhe-tarefa",
+    "filas",
+    "workers",
+    "falhas",
+    "desempenho",
+    "configuracoes",
+    "api"
+  ],
+  "totalViolations": 0,
+  "violations": []
+}

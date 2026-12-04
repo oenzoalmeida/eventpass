@@ -24,6 +24,9 @@ const PERMISSION_LABEL: Record<string, string> = {
 };
 
 /** Configurações: usuários da organização, chaves de API e matriz de permissões. */
+// Regiões com rolagem precisam ser alcançáveis pelo teclado (WCAG 2.1.1; axe: scrollable-region-focusable).
+const SCROLLABLE = { tabIndex: 0 };
+
 export function SettingsPage() {
   const { user } = useAuth();
   const users = useAsync(() => api.orgUsers(), []);
@@ -118,7 +121,7 @@ export function SettingsPage() {
         {users.status === 'loading' && <Loading />}
         {users.status === 'error' && <ErrorState error={users.error} onRetry={users.reload} />}
         {users.status === 'success' && (
-          <div className="mt-3 overflow-x-auto">
+          <div className="mt-3 overflow-x-auto" {...SCROLLABLE}>
             <table className="w-full min-w-[560px] text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-fg-muted">
@@ -289,7 +292,7 @@ export function SettingsPage() {
 
       <Card>
         <CardTitle>Matriz de permissões</CardTitle>
-        <div className="mt-3 overflow-x-auto">
+        <div className="mt-3 overflow-x-auto" {...SCROLLABLE}>
           <table className="w-full min-w-[520px] text-sm">
             <thead>
               <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-fg-muted">

@@ -56,7 +56,7 @@ export function QueuesPage() {
           {error}
         </p>
       )}
-      <Card className="overflow-x-auto p-0">
+      <Card className="overflow-x-auto p-0" tabIndex={0}>
         <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-fg-muted">

@@ -48,7 +48,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
               </span>
             )}
           </Link>
-          <nav aria-label="Principal" className="ml-4 hidden items-center gap-1 md:flex">
+          <nav aria-label="Principal" className="ml-4 hidden items-center gap-1 xl:flex">
             {items.map((i) => (
               <Link
                 key={i.href}
@@ -76,7 +76,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             </Button>
             <button
               type="button"
-              className="rounded-lg p-2 text-fg-muted hover:bg-surface-muted md:hidden"
+              className="rounded-lg p-2 text-fg-muted hover:bg-surface-muted xl:hidden"
               aria-expanded={open}
               aria-label="Abrir menu"
               onClick={() => setOpen((o) => !o)}
@@ -96,7 +96,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
         {open && (
-          <nav aria-label="Principal" className="border-t border-border px-4 py-2 md:hidden">
+          <nav aria-label="Principal" className="border-t border-border px-4 py-2 xl:hidden">
             <div className="py-2 sm:hidden">
               <ThemeToggle />
             </div>

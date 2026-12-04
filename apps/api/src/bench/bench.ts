@@ -5,7 +5,8 @@
  *   E1  corrida de estratégias de claim (ingênua vs FOR UPDATE vs SKIP LOCKED)
  *   E2  escalabilidade: 1/2/4 processos worker × volumes, tarefas de E/S e de CPU
  *   E3  kill -9 no meio do processamento: efeito idempotente vs não idempotente
- * Uso: DATABASE_URL=... npx tsx src/bench/bench.ts e1|e2io|e2cpu|e3 [--out arquivo.json]
+ *   E4  inanição: fluxo contínuo de prioridade 100 vs tarefas de prioridade 0, com e sem envelhecimento
+ * Uso: DATABASE_URL=... npx tsx src/bench/bench.ts e1|e2io|e2cpu|e3|e4 [--out arquivo.json]
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -13,7 +14,7 @@ import os from 'node:os';
 import { connect } from '../db/index.js';
 import { migratePostgres } from '../db/pg.js';
 import { loadEnv } from '../env.js';
-import { claim } from '../queue/core.js';
+import { ageQueuedTasks, claim, complete } from '../queue/core.js';
 
 const DATABASE_URL =
   process.env.DATABASE_URL ?? 'postgres://syncflow:syncflow@localhost:5432/syncflow';
@@ -270,6 +271,54 @@ async function e3() {
   return out;
 }
 
+// --------------------------------------------------------------------------- E4
+/**
+ * Um único consumidor processa 1 tarefa por rodada. A cada rodada chegam 2 tarefas de
+ * prioridade 100 (carga acima da capacidade) e 30 tarefas de prioridade 0 já estavam na fila.
+ * Cada rodada representa 60 s de relógio: o relógio é acelerado deslocando run_at/aged_at
+ * das tarefas em fila 60 s para o passado (o SQL de envelhecimento é o de produção).
+ */
+async function e4Run(aging: boolean) {
+  const orgId = await reset();
+  const [q] = await sql`SELECT id FROM queues WHERE org_id = ${orgId} AND name = 'default'`;
+  const LOW = 30;
+  const ROUNDS = 400;
+  await sql`INSERT INTO tasks (org_id, queue_id, type, payload, priority, created_by, timeout_seconds, max_attempts)
+            SELECT ${orgId}, ${q.id}, 'demo.echo', '{"message":"baixa"}'::jsonb, 0, 'bench', 120, 3 FROM generate_series(1, ${LOW})`;
+  const lowIds = new Set(
+    (await sql`SELECT id FROM tasks WHERE priority = 0`).map((r) => Number(r.id)),
+  );
+  const doneAt = new Map<number, number>();
+  for (let round = 1; round <= ROUNDS; round++) {
+    await sql`INSERT INTO tasks (org_id, queue_id, type, payload, priority, created_by, timeout_seconds, max_attempts)
+              SELECT ${orgId}, ${q.id}, 'demo.echo', '{"message":"alta"}'::jsonb, 100, 'bench', 120, 3 FROM generate_series(1, 2)`;
+    await sql`UPDATE tasks SET run_at = run_at - interval '60 seconds', aged_at = COALESCE(aged_at, run_at) - interval '60 seconds' WHERE status = 'queued'`;
+    if (aging) await ageQueuedTasks(db, { afterSeconds: 300, step: 5, maxBoost: 100 });
+    const c = await claim(db, 'e4', { leaseSeconds: 30 });
+    if (c) {
+      await complete(db, c, 'e4', {});
+      if (lowIds.has(c.id)) doneAt.set(c.id, round);
+    }
+  }
+  const waits = [...doneAt.values()].sort((a, b) => a - b);
+  const [left] =
+    await sql`SELECT count(*)::int AS n FROM tasks WHERE status = 'queued' AND priority < 100 AND id = ANY(${[...lowIds]})`;
+  return {
+    aging,
+    rounds: ROUNDS,
+    low_priority_tasks: LOW,
+    low_completed: waits.length,
+    low_still_queued: waits.length === LOW ? 0 : LOW - waits.length,
+    first_low_completed_at_round: waits[0] ?? null,
+    last_low_completed_at_round: waits.length === LOW ? waits[waits.length - 1] : null,
+    median_wait_rounds: waits.length ? waits[Math.floor(waits.length / 2)] : null,
+    note_unfinished_query: left.n,
+  };
+}
+async function e4() {
+  return [await e4Run(false), await e4Run(true)];
+}
+
 const which = process.argv[2];
 const outIdx = process.argv.indexOf('--out');
 const result =
@@ -281,8 +330,10 @@ const result =
         ? await e2('cpu')
         : which === 'e3'
           ? await e3()
-          : null;
-if (!result) throw new Error('uso: bench.ts e1|e2io|e2cpu|e3 [--out arquivo]');
+          : which === 'e4'
+            ? await e4()
+            : null;
+if (!result) throw new Error('uso: bench.ts e1|e2io|e2cpu|e3|e4 [--out arquivo]');
 const doc = {
   experiment: which,
   date: new Date().toISOString(),

@@ -137,6 +137,9 @@ const METHOD_TONE: Record<string, 'primary' | 'success' | 'warning' | 'danger'> 
 };
 
 /** Documentação da API: visão geral, endpoints, permissões e tipos de tarefa. */
+// Regiões com rolagem precisam ser alcançáveis pelo teclado (WCAG 2.1.1; axe: scrollable-region-focusable).
+const SCROLLABLE = { tabIndex: 0 };
+
 export function ApiDocsPage() {
   return (
     <div className="space-y-6">
@@ -152,7 +155,7 @@ export function ApiDocsPage() {
         </p>
       </div>
 
-      <Card className="overflow-x-auto p-0">
+      <Card className="overflow-x-auto p-0" {...SCROLLABLE}>
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-fg-muted">
@@ -192,7 +195,10 @@ export function ApiDocsPage() {
                 </Badge>
               </p>
               <p className="text-fg-muted">{t.description}</p>
-              <pre className="mt-1 overflow-x-auto rounded-lg bg-surface-muted p-2 text-xs">
+              <pre
+                className="mt-1 overflow-x-auto rounded-lg bg-surface-muted p-2 text-xs"
+                {...SCROLLABLE}
+              >
                 {JSON.stringify(t.example)}
               </pre>
             </li>

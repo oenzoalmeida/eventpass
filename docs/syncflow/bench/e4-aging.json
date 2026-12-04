@@ -1,0 +1,37 @@
+{
+  "experiment": "e4",
+  "date": "2026-12-04T17:45:33.775Z",
+  "environment": {
+    "node": "v22.23.5",
+    "os": "Linux 6.1.189+",
+    "cpus": 2,
+    "cpuModel": "Intel(R) Xeon(R) Processor",
+    "memGB": 2.1,
+    "postgres": "Postgres embutido (embedded-postgres), mesma máquina, sem rede",
+    "note": "Banco, workers e gerador de carga disputam as mesmas CPUs."
+  },
+  "results": [
+    {
+      "aging": false,
+      "rounds": 400,
+      "low_priority_tasks": 30,
+      "low_completed": 0,
+      "low_still_queued": 30,
+      "first_low_completed_at_round": null,
+      "last_low_completed_at_round": null,
+      "median_wait_rounds": null,
+      "note_unfinished_query": 30
+    },
+    {
+      "aging": true,
+      "rounds": 400,
+      "low_priority_tasks": 30,
+      "low_completed": 30,
+      "low_still_queued": 0,
+      "first_low_completed_at_round": 100,
+      "last_low_completed_at_round": 129,
+      "median_wait_rounds": 115,
+      "note_unfinished_query": 0
+    }
+  ]
+}

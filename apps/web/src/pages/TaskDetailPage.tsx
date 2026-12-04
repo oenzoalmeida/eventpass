@@ -15,6 +15,9 @@ import {
 } from '../lib/labels';
 import { Tabs } from '../components/Tabs';
 
+// Regiões com rolagem precisam ser alcançáveis pelo teclado (WCAG 2.1.1; axe: scrollable-region-focusable).
+const SCROLLABLE = { tabIndex: 0 };
+
 export function TaskDetailPage({ id }: { id: number }) {
   const { user } = useAuth();
   const detail = useAsync(() => api.task(id), [id]);
@@ -152,14 +155,20 @@ export function TaskDetailPage({ id }: { id: number }) {
         )}
         <details className="mt-3 text-sm">
           <summary className="cursor-pointer text-fg-muted">Payload</summary>
-          <pre className="mt-2 overflow-x-auto rounded-lg bg-surface-muted p-3 text-xs">
+          <pre
+            className="mt-2 overflow-x-auto rounded-lg bg-surface-muted p-3 text-xs"
+            {...SCROLLABLE}
+          >
             {JSON.stringify(task.payload, null, 2)}
           </pre>
         </details>
         {task.result != null && (
           <details className="mt-2 text-sm" open>
             <summary className="cursor-pointer text-fg-muted">Resultado</summary>
-            <pre className="mt-2 overflow-x-auto rounded-lg bg-surface-muted p-3 text-xs">
+            <pre
+              className="mt-2 overflow-x-auto rounded-lg bg-surface-muted p-3 text-xs"
+              {...SCROLLABLE}
+            >
               {JSON.stringify(task.result, null, 2)}
             </pre>
           </details>
@@ -175,7 +184,7 @@ export function TaskDetailPage({ id }: { id: number }) {
             id: 'runs',
             label: `Execuções (${runs.length})`,
             content: (
-              <Card className="overflow-x-auto p-0">
+              <Card className="overflow-x-auto p-0" {...SCROLLABLE}>
                 <table className="w-full min-w-[560px] text-sm">
                   <thead>
                     <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-fg-muted">

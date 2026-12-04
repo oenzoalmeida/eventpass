@@ -34,7 +34,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="login-scene mx-auto flex max-w-sm flex-col pt-12">
+    <main id="conteudo" className="login-scene mx-auto flex max-w-sm flex-col pt-12">
       <div className="login-scene-bg" aria-hidden="true" />
       <Card className="login-glass">
         <h1 className="text-xl font-semibold text-fg">Entrar no painel</h1>
@@ -65,6 +65,6 @@ export function LoginPage() {
           </Button>
         </form>
       </Card>
-    </div>
+    </main>
   );
 }

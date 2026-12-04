@@ -157,7 +157,7 @@ export function TasksPage() {
         <EmptyState title="Nenhuma tarefa">Ajuste os filtros ou crie uma nova tarefa.</EmptyState>
       )}
       {list.status === 'success' && list.data.tasks.length > 0 && (
-        <Card className="overflow-x-auto p-0">
+        <Card className="overflow-x-auto p-0" tabIndex={0}>
           <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-fg-muted">
