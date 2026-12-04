@@ -117,10 +117,14 @@ export const TASK_TYPE_SCHEMAS = {
     amountCents: z.number().int().min(1).max(1_000_000),
     /** Chave de efeito: dois envios com a mesma chave aplicam o crédito uma vez. */
     effectKey: z.string().min(1).max(120),
+    /** Pausa após aplicar o efeito e antes de concluir (usada nos experimentos de kill -9). */
+    holdAfterMs: z.number().int().min(0).max(10_000).default(0),
   }),
   'demo.naive.credit': z.object({
     account: z.string().min(1).max(64),
     amountCents: z.number().int().min(1).max(1_000_000),
+    /** Pausa após aplicar o efeito e antes de concluir (usada nos experimentos de kill -9). */
+    holdAfterMs: z.number().int().min(0).max(10_000).default(0),
   }),
 } as const;
 

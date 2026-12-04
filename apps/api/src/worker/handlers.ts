@@ -82,23 +82,25 @@ export const defaultHandlers: HandlerRegistry = {
   },
 
   'demo.ledger.credit': async (p, ctx) => {
-    const { account, amountCents, effectKey } = p as Payload<'demo.ledger.credit'>;
+    const { account, amountCents, effectKey, holdAfterMs } = p as Payload<'demo.ledger.credit'>;
     // Idempotência do efeito: a chave única (org_id, effect_key) transforma reentregas em no-op.
     const res = await ctx.db.run(
       `INSERT INTO demo_ledger (org_id, effect_key, account, amount_cents, task_id, attempt)
        VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (org_id, effect_key) WHERE effect_key IS NOT NULL DO NOTHING`,
       [ctx.task.orgId, effectKey, account, amountCents, ctx.task.id, ctx.task.attempt],
     );
+    if (holdAfterMs > 0) await sleep(holdAfterMs, ctx.signal);
     return { applied: res.rowCount === 1, effectKey };
   },
 
   'demo.naive.credit': async (p, ctx) => {
-    const { account, amountCents } = p as Payload<'demo.naive.credit'>;
+    const { account, amountCents, holdAfterMs } = p as Payload<'demo.naive.credit'>;
     // Sem chave de efeito: se a tarefa for entregue duas vezes, o crédito é lançado duas vezes.
     await ctx.db.run(
       `INSERT INTO demo_ledger (org_id, account, amount_cents, task_id, attempt) VALUES (?, ?, ?, ?, ?)`,
       [ctx.task.orgId, account, amountCents, ctx.task.id, ctx.task.attempt],
     );
+    if (holdAfterMs > 0) await sleep(holdAfterMs, ctx.signal);
     return { applied: true };
   },
 };
