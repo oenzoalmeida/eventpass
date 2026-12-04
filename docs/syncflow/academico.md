@@ -31,7 +31,19 @@ Atraso exponencial em `base · 2^(tentativa-1)` com jitter. O jitter evita que m
 
 ## Agendamento e prioridade
 
-Ordem de escolha: prioridade decrescente, `run_at` crescente, id crescente. Há risco de **inanição** de prioridades baixas sob carga contínua de prioridades altas; não há envelhecimento (aging). Está registrado em `limitacoes.md`.
+Ordem de escolha: prioridade decrescente, `run_at` crescente, id crescente. Há risco de **inanição** de prioridades baixas sob carga contínua de prioridades altas. Avaliação: o envelhecimento (aging) é tecnicamente adequado aqui porque o claim ordena por `priority`; basta elevar a prioridade efetiva de quem espera. Implementado em `ageQueuedTasks`: a cada passada do reaper, tarefas em fila há mais de `AGING_AFTER_SECONDS` (300) ganham `AGING_STEP` (5) pontos, até `AGING_MAX_BOOST` (100) e prioridade 100, sem tocar nos campos informados pelo usuário além de `priority`, com `priority_boost` e `aged_at` registrando o ajuste (migração 002) e `FOR UPDATE SKIP LOCKED` para não competir com o claim. Custo: a ordem de claim e o índice não mudam. Prova: experimento E4 (`experimentos.md`) e testes `envelhecimento de prioridade`. Trade-off: prioridade alta deixa de ser absoluta após a espera; é o preço do progresso garantido.
+
+## Revisão do processamento distribuído
+
+Revisão de `queue/core.ts` e `worker/worker.ts`:
+
+- **Claim:** um comando atômico (CTE) com `SKIP LOCKED`; `attempts` sobe no mesmo comando e funciona como **token de fencing**.
+- **Conclusão/falha:** só valem com `status='running' AND locked_by=? AND attempts=?`; um worker atrasado não sobrescreve o novo dono (teste `fencing`).
+- **Heartbeat:** renova o lease de tarefas do próprio worker e informa `lost` quando perdeu a posse; o worker aborta o que perdeu e atende pedidos de cancelamento.
+- **Timeout e reaper:** recupera tarefas com lease vencido (`abandoned`) ou que passaram de `timeout_seconds + graça` (`timed_out`), em transação com `FOR UPDATE SKIP LOCKED`, respeitando `max_attempts` (vai para `dead`) e backoff com jitter.
+- **Concorrência claim × reaper × complete:** todos travam a mesma linha; o perdedor encontra o estado já mudado e não altera nada (conclusão retorna `false`).
+- **Ponto fraco registrado (baixo risco):** o heartbeat filtra por `locked_by`, não por `attempts`. Se o mesmo worker re-reivindicar a tarefa que o reaper recuperou, um ciclo antigo ainda vivo poderia estender o lease da nova tentativa. A conclusão continua protegida pelo fencing; o efeito é só um lease mais longo. Não corrigido nesta entrega por exigir mudar o contrato do heartbeat.
+- **Entrega at-least-once** permanece (veja acima).
 
 ## Custo
 

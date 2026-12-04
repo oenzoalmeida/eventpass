@@ -58,6 +58,32 @@ Leitura: trabalho de E/S escala de forma sublinear até 4 processos (1,9x com 2,
 
 As 8 tarefas em execução na hora da morte foram entregues de novo (at-least-once). Sem chave de efeito, os 8 créditos foram duplicados; com chave, nenhum. Tempo da morte até a conclusão de tudo: cerca de 24 a 27 s, dominado pela espera do lease (20 s) e pela pausa artificial de 1,5 s por lote. Limite: um único cenário de falha, um banco, uma máquina.
 
+## E4. Envelhecimento de prioridade contra inanição
+
+Um único consumidor processa 1 tarefa por rodada; a cada rodada chegam 2 tarefas de prioridade 100 (carga acima da capacidade) e 30 tarefas de prioridade 0 já estão na fila. Cada rodada representa 60 s: o relógio é acelerado deslocando `run_at`/`aged_at` das tarefas em fila, e o SQL de envelhecimento é o mesmo de produção (`afterSeconds=300`, `step=5`, `maxBoost=100`). Resultado em `bench/e4-aging.json`; os JSON de E1 a E3 não foram alterados.
+
+| Variante           | Prioridade 0 concluídas em 400 rodadas | Primeira / última       |
+| ------------------ | -------------------------------------- | ----------------------- |
+| Sem envelhecimento | **0 de 30**                            | nunca                   |
+| Com envelhecimento | **30 de 30**                           | rodada 100 / rodada 129 |
+
+A rodada 100 corresponde a 20 passos de 5 pontos (100 minutos simulados). Limite: o tempo é simulado e há um único consumidor; prova progresso, não latência real.
+
+## Acessibilidade e responsividade (axe-core)
+
+`scripts/a11y.mjs` roda axe-core em Chrome real (CDP) em 11 páginas, nos temas escuro e claro, em 320, 375, 768, 1024, 1280, 1440 e 1920 px, e testa se a página realmente rola na horizontal. A primeira execução achou defeitos reais (sem landmark `main` no login, ordem de títulos, regiões roláveis sem teclado, contraste no tema claro, navegação do cabeçalho transbordando entre 768 e 1279 px, rótulo oculto estendendo a rolagem). Após as correções: 0 violações e 0 rolagem horizontal. Relatórios em `a11y/axe-*.json`.
+
 ## O que estes experimentos não provam
 
 Não provam exactly-once, nem comportamento em Postgres gerenciado ou em rede, nem escala além de 4 processos, nem falha do próprio Postgres.
+
+## Resumo dos quatro experimentos e limites metodológicos
+
+| Experimento                                           | Arquivo (preservado)                    | Limite principal                                                                                 |
+| ----------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| E1 claim (ingênuo, FOR UPDATE, SKIP LOCKED)           | `bench/e1-claim.json`                   | 2 vCPUs, Postgres local, poucas repetições; ordem de grandeza, não capacidade de produção        |
+| E2 escala 1/2/4 workers (E/S e CPU)                   | `bench/e2-io.json`, `bench/e2-cpu.json` | 2 vCPUs: com tarefas de CPU, 4 processos não ajudam; sem rede entre worker e banco               |
+| E3 `kill -9` com efeito idempotente e não idempotente | `bench/e3-kill9.json`                   | um cenário de falha, um banco, uma máquina; efeitos externos não provados                        |
+| E4 envelhecimento de prioridade                       | `bench/e4-aging.json`                   | tempo simulado por deslocamento de timestamps, um consumidor; prova progresso, não latência real |
+
+Os valores dos JSON de E1, E2 e E3 não foram alterados. Houve apenas reformatação do prettier (arrays em uma linha, quebra de linha final) em um commit anterior de lint (81b6f24); compare com `git diff 859ae95 HEAD -- docs/syncflow/bench`.
