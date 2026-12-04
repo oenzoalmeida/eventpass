@@ -10,7 +10,11 @@ export interface HandlerContext {
   /** Dispara em timeout, cancelamento, perda de lease ou desligamento do worker. */
   signal: AbortSignal;
   db: DbClient;
-  log: (level: 'debug' | 'info' | 'warn' | 'error', message: string, fields?: Record<string, unknown>) => Promise<void>;
+  log: (
+    level: 'debug' | 'info' | 'warn' | 'error',
+    message: string,
+    fields?: Record<string, unknown>,
+  ) => Promise<void>;
 }
 
 export type Handler = (payload: Record<string, unknown>, ctx: HandlerContext) => Promise<unknown>;
@@ -66,7 +70,8 @@ export const defaultHandlers: HandlerRegistry = {
   'demo.flaky': async (p, ctx) => {
     const { failUntilAttempt, permanent, message } = p as Payload<'demo.flaky'>;
     if (permanent) throw new PermanentError(message);
-    if (ctx.task.attempt <= failUntilAttempt) throw new Error(`${message} (tentativa ${ctx.task.attempt})`);
+    if (ctx.task.attempt <= failUntilAttempt)
+      throw new Error(`${message} (tentativa ${ctx.task.attempt})`);
     return { succeededOnAttempt: ctx.task.attempt };
   },
 

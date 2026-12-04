@@ -51,7 +51,11 @@ export function QueuesPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Filas</h1>
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
       <Card className="overflow-x-auto p-0">
         <table className="w-full min-w-[720px] text-sm">
           <thead>
@@ -64,7 +68,9 @@ export function QueuesPage() {
               <th className="px-3 py-2">DLQ</th>
               <th className="px-3 py-2">Mais antiga</th>
               <th className="px-3 py-2">Limite</th>
-              <th className="px-3 py-2"><span className="sr-only">Ações</span></th>
+              <th className="px-3 py-2">
+                <span className="sr-only">Ações</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -72,7 +78,11 @@ export function QueuesPage() {
               <tr key={q.id} className="border-b border-border last:border-0">
                 <td className="px-3 py-2">
                   <span className="font-medium">{q.name}</span>
-                  {q.paused && <Badge tone="warning" className="ml-2">pausada</Badge>}
+                  {q.paused && (
+                    <Badge tone="warning" className="ml-2">
+                      pausada
+                    </Badge>
+                  )}
                   {q.description && <p className="text-xs text-fg-muted">{q.description}</p>}
                 </td>
                 <td className="px-3 py-2 tabular-nums">{q.counts.queued}</td>
@@ -84,7 +94,11 @@ export function QueuesPage() {
                 <td className="px-3 py-2 tabular-nums">{q.concurrencyLimit ?? '∞'}</td>
                 <td className="px-3 py-2 text-right">
                   {canWrite && (
-                    <Button variant="ghost" size="sm" onClick={() => void togglePause(q.id, q.paused)}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void togglePause(q.id, q.paused)}
+                    >
                       {q.paused ? 'Retomar' : 'Pausar'}
                     </Button>
                   )}
@@ -101,9 +115,17 @@ export function QueuesPage() {
           <form onSubmit={(e) => void onCreate(e)} className="mt-3 grid gap-3 sm:grid-cols-3">
             <Input label="Nome" name="name" required placeholder="ex.: emails" />
             <Input label="Descrição" name="description" placeholder="opcional" />
-            <Input label="Limite de concorrência" name="concurrencyLimit" type="number" min={1} placeholder="sem limite" />
+            <Input
+              label="Limite de concorrência"
+              name="concurrencyLimit"
+              type="number"
+              min={1}
+              placeholder="sem limite"
+            />
             <div className="sm:col-span-3">
-              <Button type="submit" size="sm" loading={creating}>Criar fila</Button>
+              <Button type="submit" size="sm" loading={creating}>
+                Criar fila
+              </Button>
             </div>
           </form>
         </Card>

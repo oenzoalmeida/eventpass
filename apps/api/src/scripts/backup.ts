@@ -16,7 +16,9 @@ await new Promise<void>((resolve, reject) => {
   mkdir.on('exit', (c) => (c === 0 ? resolve() : reject(new Error(`mkdir saiu com ${c}`))));
 });
 
-const child = spawn('pg_dump', ['--format=custom', `--file=${file}`, env.DATABASE_URL], { stdio: 'inherit' });
+const child = spawn('pg_dump', ['--format=custom', `--file=${file}`, env.DATABASE_URL], {
+  stdio: 'inherit',
+});
 child.on('exit', (code) => {
   if (code === 0) {
     console.log(`Backup gravado em ${file}`);

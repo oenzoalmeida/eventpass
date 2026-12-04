@@ -81,13 +81,28 @@
   }
 }
 
-html, body { overflow-x: clip; }
+html,
+body {
+  overflow-x: clip;
+}
 
 /* Telas esqueleto: pulso suave; desligado quando o usuário prefere movimento reduzido. */
-@keyframes sf-skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
-.sf-skeleton { animation: sf-skeleton-pulse 1.5s ease-in-out infinite; }
+@keyframes sf-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+.sf-skeleton {
+  animation: sf-skeleton-pulse 1.5s ease-in-out infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-  .sf-skeleton { animation: none; }
+  .sf-skeleton {
+    animation: none;
+  }
 }
 
 /* Tela de login: fundo escuro de console, com grade sutil. Só apresentação. */

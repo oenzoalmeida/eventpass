@@ -24,7 +24,10 @@ export type ApiError = z.infer<typeof apiErrorSchema>;
 // Autenticação e permissões
 // ---------------------------------------------------------------------------
 
-export const passwordSchema = z.string().min(12, 'A senha precisa ter pelo menos 12 caracteres.').max(256);
+export const passwordSchema = z
+  .string()
+  .min(12, 'A senha precisa ter pelo menos 12 caracteres.')
+  .max(256);
 
 export const loginRequestSchema = z.object({
   email: z.string().trim().toLowerCase().email('Informe um e-mail válido.').max(254),
@@ -58,7 +61,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   operator: ['tasks:read', 'tasks:write'],
   viewer: ['tasks:read'],
 };
-export const can = (role: Role, permission: Permission) => ROLE_PERMISSIONS[role].includes(permission);
+export const can = (role: Role, permission: Permission) =>
+  ROLE_PERMISSIONS[role].includes(permission);
 
 export const ROLE_LABEL: Record<Role, string> = {
   owner: 'Proprietário',
@@ -150,21 +154,24 @@ export const TASK_TYPE_INFO: TaskTypeInfo[] = [
   {
     type: 'demo.sleep',
     title: 'Espera (E/S simulada)',
-    description: 'Aguarda o tempo informado, respeitando cancelamento e timeout. Simula trabalho dominado por E/S.',
+    description:
+      'Aguarda o tempo informado, respeitando cancelamento e timeout. Simula trabalho dominado por E/S.',
     idempotent: true,
     example: { ms: 500 },
   },
   {
     type: 'demo.cpu',
     title: 'Carga de CPU',
-    description: 'Encadeia hashes SHA-256 pelo número de iterações informado. Simula trabalho dominado por CPU.',
+    description:
+      'Encadeia hashes SHA-256 pelo número de iterações informado. Simula trabalho dominado por CPU.',
     idempotent: true,
     example: { iterations: 200000, seed: 'syncflow' },
   },
   {
     type: 'demo.flaky',
     title: 'Falha controlada',
-    description: 'Falha nas primeiras tentativas (ou sempre, se permanente). Exercita retentativas, backoff e fila de falhas definitivas.',
+    description:
+      'Falha nas primeiras tentativas (ou sempre, se permanente). Exercita retentativas, backoff e fila de falhas definitivas.',
     idempotent: true,
     example: { failUntilAttempt: 2, permanent: false, message: 'falha simulada' },
   },
@@ -178,14 +185,16 @@ export const TASK_TYPE_INFO: TaskTypeInfo[] = [
   {
     type: 'demo.ledger.credit',
     title: 'Crédito idempotente',
-    description: 'Lança um crédito no livro demonstrativo usando chave de efeito única: reentregas não duplicam o lançamento.',
+    description:
+      'Lança um crédito no livro demonstrativo usando chave de efeito única: reentregas não duplicam o lançamento.',
     idempotent: true,
     example: { account: 'conta-demo-1', amountCents: 2500, effectKey: 'pedido-1001' },
   },
   {
     type: 'demo.naive.credit',
     title: 'Crédito sem idempotência (didático)',
-    description: 'Lança o crédito sem chave de efeito. Existe para demonstrar que a entrega at-least-once duplica efeitos quando o handler não é idempotente.',
+    description:
+      'Lança o crédito sem chave de efeito. Existe para demonstrar que a entrega at-least-once duplica efeitos quando o handler não é idempotente.',
     idempotent: false,
     example: { account: 'conta-demo-1', amountCents: 2500 },
   },
@@ -285,7 +294,9 @@ export const queueSchema = z.object({
 export type Queue = z.infer<typeof queueSchema>;
 
 export const createQueueRequestSchema = z.object({
-  name: z.string().regex(/^[a-z0-9][a-z0-9._-]{0,62}$/, 'Use minúsculas, números, ponto, hífen ou sublinhado.'),
+  name: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9._-]{0,62}$/, 'Use minúsculas, números, ponto, hífen ou sublinhado.'),
   description: z.string().max(200).default(''),
   concurrencyLimit: z.number().int().min(1).max(10_000).nullable().default(null),
   defaultMaxAttempts: z.number().int().min(1).max(20).default(5),
@@ -339,11 +350,24 @@ export const metricsOverviewSchema = z.object({
     abandonedRuns: z.number().int(),
     successRate: z.number().nullable(),
     throughputPerMinute: z.number(),
-    waitMs: z.object({ p50: z.number().nullable(), p95: z.number().nullable(), p99: z.number().nullable() }),
-    runMs: z.object({ p50: z.number().nullable(), p95: z.number().nullable(), p99: z.number().nullable() }),
+    waitMs: z.object({
+      p50: z.number().nullable(),
+      p95: z.number().nullable(),
+      p99: z.number().nullable(),
+    }),
+    runMs: z.object({
+      p50: z.number().nullable(),
+      p95: z.number().nullable(),
+      p99: z.number().nullable(),
+    }),
   }),
   series: z.array(
-    z.object({ t: z.string(), succeeded: z.number().int(), failed: z.number().int(), enqueued: z.number().int() }),
+    z.object({
+      t: z.string(),
+      succeeded: z.number().int(),
+      failed: z.number().int(),
+      enqueued: z.number().int(),
+    }),
   ),
   byType: z.array(
     z.object({

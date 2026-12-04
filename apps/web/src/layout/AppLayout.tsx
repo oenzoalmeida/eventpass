@@ -55,7 +55,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 href={i.href}
                 aria-current={isActive(i.href) ? 'page' : undefined}
                 className={`rounded-lg px-3 py-1.5 text-sm ${
-                  isActive(i.href) ? 'bg-surface-muted font-semibold text-fg' : 'text-fg-muted hover:text-fg'
+                  isActive(i.href)
+                    ? 'bg-surface-muted font-semibold text-fg'
+                    : 'text-fg-muted hover:text-fg'
                 }`}
               >
                 {i.label}
@@ -79,7 +81,15 @@ export function AppLayout({ children }: { children: ReactNode }) {
               aria-label="Abrir menu"
               onClick={() => setOpen((o) => !o)}
             >
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
                 <path d="M3 5h14M3 10h14M3 15h14" strokeLinecap="round" />
               </svg>
             </button>

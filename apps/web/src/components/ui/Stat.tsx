@@ -1,4 +1,12 @@
-export function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
+export function Stat({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string | number;
+  hint?: string;
+}) {
   return (
     <div className="rounded-xl border border-border bg-surface p-4">
       <dt className="text-xs font-medium uppercase tracking-wide text-fg-muted">{label}</dt>

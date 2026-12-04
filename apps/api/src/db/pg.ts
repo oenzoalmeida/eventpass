@@ -4,7 +4,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toPgPlaceholders, type DbClient, type RunResult } from './client.js';
 
-export const migrationsDir = () => join(dirname(fileURLToPath(import.meta.url)), '../../migrations');
+export const migrationsDir = () =>
+  join(dirname(fileURLToPath(import.meta.url)), '../../migrations');
 
 export interface PostgresOptions {
   ssl?: boolean;
@@ -15,7 +16,9 @@ export interface PostgresOptions {
 }
 
 /** BIGINT (OID 20) volta como number: ids e contagens do SyncFlow cabem em 2^53. */
-const bigintAsNumber = { bigint: { to: 20, from: [20], parse: Number, serialize: (v: unknown) => String(v) } };
+const bigintAsNumber = {
+  bigint: { to: 20, from: [20], parse: Number, serialize: (v: unknown) => String(v) },
+};
 
 /** Cliente PostgreSQL (postgres.js). Aceita uma conexão `Sql` existente para uso em transações. */
 export class PgClient implements DbClient {
@@ -51,7 +54,10 @@ export class PgClient implements DbClient {
   }
 
   async run(sql: string, params: unknown[] = []): Promise<RunResult> {
-    const rows = (await this.sql.unsafe(toPgPlaceholders(sql), params as never[])) as unknown as Array<{
+    const rows = (await this.sql.unsafe(
+      toPgPlaceholders(sql),
+      params as never[],
+    )) as unknown as Array<{
       id?: number;
     }> & { count?: number };
     return { insertId: rows[0]?.id, rowCount: rows.count ?? rows.length };
@@ -93,7 +99,10 @@ export function listMigrations(dir: string = migrationsDir()): string[] {
 }
 
 /** Aplica os arquivos NNN_nome.sql ainda não registrados, um por transação. */
-export async function migratePostgres(client: PgClient, dir: string = migrationsDir()): Promise<string[]> {
+export async function migratePostgres(
+  client: PgClient,
+  dir: string = migrationsDir(),
+): Promise<string[]> {
   await client.run(`CREATE TABLE IF NOT EXISTS schema_migrations (
     name TEXT PRIMARY KEY,
     applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -102,7 +111,9 @@ export async function migratePostgres(client: PgClient, dir: string = migrations
   const ran: string[] = [];
   await client.transaction(async (tx) => {
     await tx.lock('syncflow:migrate');
-    const applied = new Set((await tx.all<{ name: string }>('SELECT name FROM schema_migrations')).map((r) => r.name));
+    const applied = new Set(
+      (await tx.all<{ name: string }>('SELECT name FROM schema_migrations')).map((r) => r.name),
+    );
     for (const file of listMigrations(dir)) {
       if (applied.has(file)) continue;
       await (tx as PgClient).raw().unsafe(readFileSync(join(dir, file), 'utf8'));

@@ -69,10 +69,18 @@ export function validatePayload(type: string, payload: unknown): Record<string, 
 }
 
 /** Enfileira uma tarefa. Com idempotencyKey repetida na mesma organização, devolve a tarefa existente. */
-export async function enqueue(db: DbClient, orgId: number, input: EnqueueInput): Promise<EnqueueResult> {
+export async function enqueue(
+  db: DbClient,
+  orgId: number,
+  input: EnqueueInput,
+): Promise<EnqueueResult> {
   const payload = validatePayload(input.type, input.payload);
   return db.transaction(async (tx) => {
-    const queue = await tx.get<{ id: number; default_max_attempts: number; default_timeout_seconds: number }>(
+    const queue = await tx.get<{
+      id: number;
+      default_max_attempts: number;
+      default_timeout_seconds: number;
+    }>(
       'SELECT id, default_max_attempts, default_timeout_seconds FROM queues WHERE org_id = ? AND name = ?',
       [orgId, input.queue],
     );
@@ -96,18 +104,16 @@ export async function enqueue(db: DbClient, orgId: number, input: EnqueueInput):
       ],
     );
     if (!inserted) {
-      const existing = await tx.get<{ id: number }>('SELECT id FROM tasks WHERE org_id = ? AND idempotency_key = ?', [
-        orgId,
-        input.idempotencyKey,
-      ]);
+      const existing = await tx.get<{ id: number }>(
+        'SELECT id FROM tasks WHERE org_id = ? AND idempotency_key = ?',
+        [orgId, input.idempotencyKey],
+      );
       return { id: existing!.id, deduplicated: true };
     }
-    await tx.run(`INSERT INTO task_events (org_id, task_id, kind, actor, data) VALUES (?, ?, 'created', ?, ?::jsonb)`, [
-      orgId,
-      inserted.id,
-      input.createdBy,
-      json({ type: input.type, queue: input.queue }),
-    ]);
+    await tx.run(
+      `INSERT INTO task_events (org_id, task_id, kind, actor, data) VALUES (?, ?, 'created', ?, ?::jsonb)`,
+      [orgId, inserted.id, input.createdBy, json({ type: input.type, queue: input.queue })],
+    );
     await tx.run(`SELECT pg_notify('syncflow_tasks', ?)`, [String(queue.id)]);
     return { id: inserted.id, deduplicated: false };
   });
@@ -189,7 +195,9 @@ export class LimitedQueues {
   async get(db: DbClient): Promise<number[]> {
     if (Date.now() - this.at > this.ttlMs) {
       this.ids = (
-        await db.all<{ id: number }>('SELECT id FROM queues WHERE concurrency_limit IS NOT NULL AND NOT paused')
+        await db.all<{ id: number }>(
+          'SELECT id FROM queues WHERE concurrency_limit IS NOT NULL AND NOT paused',
+        )
       ).map((r) => r.id);
       this.at = Date.now();
     }
@@ -213,7 +221,12 @@ export async function claim(
   opts: ClaimOptions,
   limited: LimitedQueues = new LimitedQueues(0),
 ): Promise<ClaimedTask | null> {
-  const fast = await db.get<ClaimRow>(CLAIM_UNLIMITED, [workerId, opts.leaseSeconds, workerId, workerId]);
+  const fast = await db.get<ClaimRow>(CLAIM_UNLIMITED, [
+    workerId,
+    opts.leaseSeconds,
+    workerId,
+    workerId,
+  ]);
   if (fast) return toClaimed(fast);
 
   const ids = await limited.get(db);
@@ -228,7 +241,13 @@ export async function claim(
         [queueId],
       );
       if (!q || q.running >= q.concurrency_limit) return null;
-      return tx.get<ClaimRow>(CLAIM_ONE_QUEUE, [queueId, workerId, opts.leaseSeconds, workerId, workerId]);
+      return tx.get<ClaimRow>(CLAIM_ONE_QUEUE, [
+        queueId,
+        workerId,
+        opts.leaseSeconds,
+        workerId,
+        workerId,
+      ]);
     });
     if (row) return toClaimed(row);
   }
@@ -250,7 +269,12 @@ export interface FailureInput {
 export type FailureOutcome = 'accepted' | 'rejected';
 
 /** Marca como concluída. Retorna false se o worker perdeu a tarefa (fencing). */
-export async function complete(db: DbClient, task: ClaimedTask, workerId: string, result: unknown): Promise<boolean> {
+export async function complete(
+  db: DbClient,
+  task: ClaimedTask,
+  workerId: string,
+  result: unknown,
+): Promise<boolean> {
   const row = await db.get<{ n: number }>(
     `WITH upd AS (
        UPDATE tasks SET status = 'succeeded', result = ?::jsonb, finished_at = now(), locked_by = NULL,
@@ -313,11 +337,23 @@ export async function fail(
      )
      SELECT status FROM upd`,
     [
-      task.id, workerId, task.attempt,
-      failure.kind, failure.retryable, failure.kind, failure.retryable, delayMs,
-      failure.kind, failure.retryable, error,
-      failure.kind, error,
-      workerId, error, failure.kind, delayMs,
+      task.id,
+      workerId,
+      task.attempt,
+      failure.kind,
+      failure.retryable,
+      failure.kind,
+      failure.retryable,
+      delayMs,
+      failure.kind,
+      failure.retryable,
+      error,
+      failure.kind,
+      error,
+      workerId,
+      error,
+      failure.kind,
+      delayMs,
     ],
   );
   return row ? { accepted: true, status: row.status } : { accepted: false };
@@ -350,7 +386,16 @@ export async function heartbeat(db: DbClient, hb: HeartbeatInput): Promise<Heart
      VALUES (?, ?, ?, ?, ?, ?, now(), ?, ?)
      ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, last_heartbeat_at = now(),
        processed_count = EXCLUDED.processed_count, failed_count = EXCLUDED.failed_count, stopped_at = NULL`,
-    [hb.workerId, hb.hostname, hb.pid, hb.version, hb.concurrency, hb.status, hb.processedCount, hb.failedCount],
+    [
+      hb.workerId,
+      hb.hostname,
+      hb.pid,
+      hb.version,
+      hb.concurrency,
+      hb.status,
+      hb.processedCount,
+      hb.failedCount,
+    ],
   );
   if (hb.runningTaskIds.length === 0) return { owned: [], lost: [] };
   const rows = await db.all<{ id: number; cancel_requested: boolean }>(
@@ -365,7 +410,9 @@ export async function heartbeat(db: DbClient, hb: HeartbeatInput): Promise<Heart
 }
 
 export async function markWorkerStopped(db: DbClient, workerId: string): Promise<void> {
-  await db.run(`UPDATE workers SET status = 'stopped', stopped_at = now() WHERE id = ?`, [workerId]);
+  await db.run(`UPDATE workers SET status = 'stopped', stopped_at = now() WHERE id = ?`, [
+    workerId,
+  ]);
 }
 
 // ---------------------------------------------------------------------------
@@ -373,7 +420,11 @@ export async function markWorkerStopped(db: DbClient, workerId: string): Promise
 // ---------------------------------------------------------------------------
 
 export interface ReapResult {
-  reaped: Array<{ id: number; reason: 'abandoned' | 'timed_out'; outcome: 'queued' | 'dead' | 'cancelled' }>;
+  reaped: Array<{
+    id: number;
+    reason: 'abandoned' | 'timed_out';
+    outcome: 'queued' | 'dead' | 'cancelled';
+  }>;
   workersMarkedOffline: number;
 }
 
@@ -415,7 +466,11 @@ export async function reap(db: DbClient, opts: ReapOptions = {}): Promise<ReapRe
     );
     for (const t of stale) {
       const reason = t.lease_expired ? 'abandoned' : 'timed_out';
-      const outcome = t.cancel_requested ? 'cancelled' : t.attempts < t.max_attempts ? 'queued' : 'dead';
+      const outcome = t.cancel_requested
+        ? 'cancelled'
+        : t.attempts < t.max_attempts
+          ? 'queued'
+          : 'dead';
       const delayMs = backoffMs(t.attempts, opts.backoff);
       const error =
         reason === 'abandoned'
@@ -436,7 +491,11 @@ export async function reap(db: DbClient, opts: ReapOptions = {}): Promise<ReapRe
       );
       await tx.run(
         `INSERT INTO task_events (org_id, task_id, kind, actor, data) VALUES (?, ?, 'reaped', 'reaper', ?::jsonb)`,
-        [t.org_id, t.id, json({ attempt: t.attempts, reason, outcome, workerId: t.locked_by, error })],
+        [
+          t.org_id,
+          t.id,
+          json({ attempt: t.attempts, reason, outcome, workerId: t.locked_by, error }),
+        ],
       );
       reaped.push({ id: t.id, reason, outcome });
     }
@@ -456,21 +515,37 @@ export async function reap(db: DbClient, opts: ReapOptions = {}): Promise<ReapRe
 export type CancelResult = 'cancelled' | 'cancel_requested' | 'not_cancellable' | 'not_found';
 
 /** Fila: cancela na hora. Executando: pede cancelamento; o worker aborta no próximo heartbeat. */
-export async function cancelTask(db: DbClient, orgId: number, taskId: number, actor: string): Promise<CancelResult> {
+export async function cancelTask(
+  db: DbClient,
+  orgId: number,
+  taskId: number,
+  actor: string,
+): Promise<CancelResult> {
   return db.transaction(async (tx) => {
-    const t = await tx.get<{ status: string }>('SELECT status FROM tasks WHERE id = ? AND org_id = ? FOR UPDATE', [
-      taskId,
-      orgId,
-    ]);
+    const t = await tx.get<{ status: string }>(
+      'SELECT status FROM tasks WHERE id = ? AND org_id = ? FOR UPDATE',
+      [taskId, orgId],
+    );
     if (!t) return 'not_found';
     if (t.status === 'queued') {
-      await tx.run(`UPDATE tasks SET status = 'cancelled', finished_at = now(), updated_at = now() WHERE id = ?`, [taskId]);
-      await tx.run(`INSERT INTO task_events (org_id, task_id, kind, actor) VALUES (?, ?, 'cancelled', ?)`, [orgId, taskId, actor]);
+      await tx.run(
+        `UPDATE tasks SET status = 'cancelled', finished_at = now(), updated_at = now() WHERE id = ?`,
+        [taskId],
+      );
+      await tx.run(
+        `INSERT INTO task_events (org_id, task_id, kind, actor) VALUES (?, ?, 'cancelled', ?)`,
+        [orgId, taskId, actor],
+      );
       return 'cancelled';
     }
     if (t.status === 'running') {
-      await tx.run(`UPDATE tasks SET cancel_requested = TRUE, updated_at = now() WHERE id = ?`, [taskId]);
-      await tx.run(`INSERT INTO task_events (org_id, task_id, kind, actor) VALUES (?, ?, 'cancel_requested', ?)`, [orgId, taskId, actor]);
+      await tx.run(`UPDATE tasks SET cancel_requested = TRUE, updated_at = now() WHERE id = ?`, [
+        taskId,
+      ]);
+      await tx.run(
+        `INSERT INTO task_events (org_id, task_id, kind, actor) VALUES (?, ?, 'cancel_requested', ?)`,
+        [orgId, taskId, actor],
+      );
       return 'cancel_requested';
     }
     return 'not_cancellable';
@@ -482,7 +557,12 @@ export async function cancelTask(db: DbClient, orgId: number, taskId: number, ac
  * organização do chamador, no máximo 100 por chamada, com evento de auditoria.
  * Zera o contador de tentativas (o histórico de execuções permanece).
  */
-export async function requeueTasks(db: DbClient, orgId: number, ids: number[], actor: string): Promise<number[]> {
+export async function requeueTasks(
+  db: DbClient,
+  orgId: number,
+  ids: number[],
+  actor: string,
+): Promise<number[]> {
   if (ids.length === 0) return [];
   const unique = [...new Set(ids)].slice(0, 100);
   return db.transaction(async (tx) => {
@@ -494,7 +574,10 @@ export async function requeueTasks(db: DbClient, orgId: number, ids: number[], a
       [orgId, unique],
     );
     for (const r of rows) {
-      await tx.run(`INSERT INTO task_events (org_id, task_id, kind, actor) VALUES (?, ?, 'requeued', ?)`, [orgId, r.id, actor]);
+      await tx.run(
+        `INSERT INTO task_events (org_id, task_id, kind, actor) VALUES (?, ?, 'requeued', ?)`,
+        [orgId, r.id, actor],
+      );
     }
     if (rows.length) await tx.run(`SELECT pg_notify('syncflow_tasks', '')`);
     return rows.map((r) => r.id);
@@ -508,12 +591,8 @@ export async function appendLog(
   message: string,
   fields: Record<string, unknown> = {},
 ): Promise<void> {
-  await db.run('INSERT INTO task_logs (org_id, task_id, attempt, level, message, fields) VALUES (?, ?, ?, ?, ?, ?::jsonb)', [
-    task.orgId,
-    task.id,
-    task.attempt,
-    level,
-    message.slice(0, 2000),
-    json(fields),
-  ]);
+  await db.run(
+    'INSERT INTO task_logs (org_id, task_id, attempt, level, message, fields) VALUES (?, ?, ?, ?, ?, ?::jsonb)',
+    [task.orgId, task.id, task.attempt, level, message.slice(0, 2000), json(fields)],
+  );
 }

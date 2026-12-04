@@ -79,7 +79,9 @@ export async function buildApp(env: Env, db: DbClient) {
     // Demais erros do framework (ex.: 415 de mídia) seguem o fluxo padrão.
     if (err.statusCode && err.statusCode !== 500) throw err;
     request.log.error(err, 'erro não tratado');
-    return reply.code(500).send({ error: 'internal_error', message: 'Erro interno. Tente novamente.' });
+    return reply
+      .code(500)
+      .send({ error: 'internal_error', message: 'Erro interno. Tente novamente.' });
   });
 
   const purge = setInterval(() => {

@@ -20,7 +20,9 @@ function NotFound() {
     <div className="py-16 text-center">
       <h1 className="text-xl font-bold">Página não encontrada</h1>
       <p className="mt-2 text-fg-muted">
-        <Link href="/" className="text-primary underline">Voltar à visão geral</Link>
+        <Link href="/" className="text-primary underline">
+          Voltar à visão geral
+        </Link>
       </p>
     </div>
   );
@@ -31,7 +33,8 @@ function Routes({ path }: { path: string }) {
   if (path === '/') return <OverviewPage />;
   if (path === '/tarefas') return <TasksPage />;
   if (path === '/tarefas/nova') return <NewTaskPage />;
-  if ((m = matchPath('/tarefas/:id', path)) && /^\d+$/.test(m.id!)) return <TaskDetailPage key={m.id} id={Number(m.id)} />;
+  if ((m = matchPath('/tarefas/:id', path)) && /^\d+$/.test(m.id!))
+    return <TaskDetailPage key={m.id} id={Number(m.id)} />;
   if (path === '/filas') return <QueuesPage />;
   if (path === '/workers') return <WorkersPage />;
   if (path === '/falhas') return <FailuresPage />;

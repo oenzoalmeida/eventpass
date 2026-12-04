@@ -4,7 +4,10 @@ import { PgClient, listMigrations, migratePostgres } from './pg.js';
 export type { DbClient } from './client.js';
 export { PgClient, migratePostgres };
 
-export function connect(env: Pick<Env, 'DATABASE_URL' | 'DATABASE_SSL' | 'DB_POOL_MAX'>, max?: number): PgClient {
+export function connect(
+  env: Pick<Env, 'DATABASE_URL' | 'DATABASE_SSL' | 'DB_POOL_MAX'>,
+  max?: number,
+): PgClient {
   return new PgClient(env.DATABASE_URL, { ssl: env.DATABASE_SSL, max: max ?? env.DB_POOL_MAX });
 }
 
@@ -22,7 +25,9 @@ export async function openDb(env: Env): Promise<{ db: PgClient; applied: string[
   const missing = listMigrations().filter((f) => !applied.has(f));
   if (missing.length) {
     await db.close();
-    throw new Error(`Migrações pendentes (${missing.join(', ')}). Rode "npm run db:migrate" ou defina DB_AUTO_MIGRATE=true.`);
+    throw new Error(
+      `Migrações pendentes (${missing.join(', ')}). Rode "npm run db:migrate" ou defina DB_AUTO_MIGRATE=true.`,
+    );
   }
   return { db, applied: [] };
 }

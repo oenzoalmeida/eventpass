@@ -12,7 +12,11 @@ const options: Array<{ value: ThemePreference; label: string }> = [
 export function ThemeToggle() {
   const { preference, setPreference } = useTheme();
   return (
-    <div role="group" aria-label="Tema" className="inline-flex rounded-lg border border-border-strong bg-surface p-0.5">
+    <div
+      role="group"
+      aria-label="Tema"
+      className="inline-flex rounded-lg border border-border-strong bg-surface p-0.5"
+    >
       {options.map((o) => (
         <button
           key={o.value}

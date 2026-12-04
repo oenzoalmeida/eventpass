@@ -1,5 +1,10 @@
 import type { FastifyInstance } from 'fastify';
-import { createQueueRequestSchema, updateQueueRequestSchema, z, type Queue } from '@syncflow/shared';
+import {
+  createQueueRequestSchema,
+  updateQueueRequestSchema,
+  z,
+  type Queue,
+} from '@syncflow/shared';
 import { requirePermission } from '../auth/plugin.js';
 import { parseOr400 } from './util.js';
 
@@ -39,7 +44,14 @@ const toQueue = (r: QueueRow): Queue => ({
   paused: r.paused,
   defaultMaxAttempts: r.default_max_attempts,
   defaultTimeoutSeconds: r.default_timeout_seconds,
-  counts: { queued: r.queued, scheduled: r.scheduled, running: r.running, succeeded: r.succeeded, dead: r.dead, cancelled: r.cancelled },
+  counts: {
+    queued: r.queued,
+    scheduled: r.scheduled,
+    running: r.running,
+    succeeded: r.succeeded,
+    dead: r.dead,
+    cancelled: r.cancelled,
+  },
   oldestQueuedAgeSeconds: r.oldest_age,
 });
 
@@ -48,7 +60,9 @@ export async function queueRoutes(app: FastifyInstance) {
   const write = { preHandler: requirePermission('queues:write') };
 
   app.get('/api/queues', read, async (request) => {
-    const rows = await app.db.all<QueueRow>(`${SELECT} GROUP BY q.id ORDER BY q.name`, [request.principal!.orgId]);
+    const rows = await app.db.all<QueueRow>(`${SELECT} GROUP BY q.id ORDER BY q.name`, [
+      request.principal!.orgId,
+    ]);
     return { queues: rows.map(toQueue) };
   });
 
@@ -59,15 +73,32 @@ export async function queueRoutes(app: FastifyInstance) {
     const row = await app.db.get<{ id: number }>(
       `INSERT INTO queues (org_id, name, description, concurrency_limit, default_max_attempts, default_timeout_seconds)
        VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (org_id, name) DO NOTHING RETURNING id`,
-      [orgId, body.name, body.description, body.concurrencyLimit, body.defaultMaxAttempts, body.defaultTimeoutSeconds],
+      [
+        orgId,
+        body.name,
+        body.description,
+        body.concurrencyLimit,
+        body.defaultMaxAttempts,
+        body.defaultTimeoutSeconds,
+      ],
     );
-    if (!row) return reply.code(409).send({ error: 'queue_exists', message: 'Já existe uma fila com esse nome.' });
-    const created = await app.db.get<QueueRow>(`${SELECT} AND q.id = ? GROUP BY q.id`, [orgId, row.id]);
+    if (!row)
+      return reply
+        .code(409)
+        .send({ error: 'queue_exists', message: 'Já existe uma fila com esse nome.' });
+    const created = await app.db.get<QueueRow>(`${SELECT} AND q.id = ? GROUP BY q.id`, [
+      orgId,
+      row.id,
+    ]);
     return reply.code(201).send({ queue: toQueue(created!) });
   });
 
   app.patch('/api/queues/:id', write, async (request, reply) => {
-    const params = parseOr400(z.object({ id: z.coerce.number().int().positive() }), request.params, reply);
+    const params = parseOr400(
+      z.object({ id: z.coerce.number().int().positive() }),
+      request.params,
+      reply,
+    );
     const body = params && parseOr400(updateQueueRequestSchema, request.body, reply);
     if (!params || !body) return;
     const orgId = request.principal!.orgId;
@@ -81,12 +112,21 @@ export async function queueRoutes(app: FastifyInstance) {
     if (body.concurrencyLimit !== undefined) add('concurrency_limit', body.concurrencyLimit);
     if (body.paused !== undefined) add('paused', body.paused);
     if (body.defaultMaxAttempts !== undefined) add('default_max_attempts', body.defaultMaxAttempts);
-    if (body.defaultTimeoutSeconds !== undefined) add('default_timeout_seconds', body.defaultTimeoutSeconds);
-    if (sets.length === 0) return reply.code(400).send({ error: 'validation_error', message: 'Nada para atualizar.' });
-    const res = await app.db.run(`UPDATE queues SET ${sets.join(', ')} WHERE id = ? AND org_id = ?`, [...values, params.id, orgId]);
-    if (res.rowCount === 0) return reply.code(404).send({ error: 'not_found', message: 'Fila não encontrada.' });
+    if (body.defaultTimeoutSeconds !== undefined)
+      add('default_timeout_seconds', body.defaultTimeoutSeconds);
+    if (sets.length === 0)
+      return reply.code(400).send({ error: 'validation_error', message: 'Nada para atualizar.' });
+    const res = await app.db.run(
+      `UPDATE queues SET ${sets.join(', ')} WHERE id = ? AND org_id = ?`,
+      [...values, params.id, orgId],
+    );
+    if (res.rowCount === 0)
+      return reply.code(404).send({ error: 'not_found', message: 'Fila não encontrada.' });
     if (body.paused === false) await app.db.run(`SELECT pg_notify('syncflow_tasks', '')`);
-    const row = await app.db.get<QueueRow>(`${SELECT} AND q.id = ? GROUP BY q.id`, [orgId, params.id]);
+    const row = await app.db.get<QueueRow>(`${SELECT} AND q.id = ? GROUP BY q.id`, [
+      orgId,
+      params.id,
+    ]);
     return { queue: toQueue(row!) };
   });
 }

@@ -32,29 +32,54 @@ export function loadPrincipal(db: DbClient) {
     if (bearer) {
       const key = await findApiKey(db, bearer[1]!);
       if (key) {
-        request.principal = { kind: 'apikey', orgId: key.org_id, role: key.role, actor: `apikey:${key.id}`, apiKeyId: key.id };
+        request.principal = {
+          kind: 'apikey',
+          orgId: key.org_id,
+          role: key.role,
+          actor: `apikey:${key.id}`,
+          apiKeyId: key.id,
+        };
       }
       return;
     }
     const token = request.cookies[SESSION_COOKIE];
     const user = token ? await findSessionUser(db, token) : null;
-    if (user) request.principal = { kind: 'user', orgId: user.orgId, role: user.role, actor: `user:${user.id}`, user };
+    if (user)
+      request.principal = {
+        kind: 'user',
+        orgId: user.orgId,
+        role: user.role,
+        actor: `user:${user.id}`,
+        user,
+      };
   };
 }
 
-const PASSWORD_CHANGE_ALLOWED = new Set(['/api/auth/change-password', '/api/auth/logout', '/api/auth/me']);
+const PASSWORD_CHANGE_ALLOWED = new Set([
+  '/api/auth/change-password',
+  '/api/auth/logout',
+  '/api/auth/me',
+]);
 
 /** Exige autenticação e, opcionalmente, uma permissão. */
 export function requirePermission(permission?: Permission) {
   return async (request: FastifyRequest, reply: FastifyReply) => {
     const p = request.principal;
-    if (!p) return reply.code(401).send({ error: 'unauthorized', message: 'Faça login ou envie uma chave de API.' });
+    if (!p)
+      return reply
+        .code(401)
+        .send({ error: 'unauthorized', message: 'Faça login ou envie uma chave de API.' });
     const path = (request.raw.url ?? '').split('?')[0] ?? '';
     if (p.user?.mustChangePassword && !PASSWORD_CHANGE_ALLOWED.has(path)) {
-      return reply.code(403).send({ error: 'password_change_required', message: 'Defina uma nova senha para continuar.' });
+      return reply.code(403).send({
+        error: 'password_change_required',
+        message: 'Defina uma nova senha para continuar.',
+      });
     }
     if (permission && !can(p.role, permission)) {
-      return reply.code(403).send({ error: 'forbidden', message: 'Seu papel não permite esta ação.' });
+      return reply
+        .code(403)
+        .send({ error: 'forbidden', message: 'Seu papel não permite esta ação.' });
     }
   };
 }

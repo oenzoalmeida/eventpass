@@ -21,7 +21,11 @@ export function TasksPage() {
   const [queue, setQueue] = useState('');
   const [q, setQ] = useState('');
   const [before, setBefore] = useState<number | undefined>();
-  const [applied, setApplied] = useState<{ status: string; queue: string; q: string }>({ status: '', queue: '', q: '' });
+  const [applied, setApplied] = useState<{ status: string; queue: string; q: string }>({
+    status: '',
+    queue: '',
+    q: '',
+  });
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -88,7 +92,10 @@ export function TasksPage() {
             </Button>
           )}
           {canWrite && (
-            <Link href="/tarefas/nova" className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg hover:bg-primary-hover">
+            <Link
+              href="/tarefas/nova"
+              className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg hover:bg-primary-hover"
+            >
               Nova tarefa
             </Link>
           )}
@@ -104,7 +111,9 @@ export function TasksPage() {
             className="h-9 rounded-lg border border-border bg-surface px-2 text-sm"
           >
             {STATUS_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
             ))}
           </select>
         </label>
@@ -116,14 +125,31 @@ export function TasksPage() {
             className="h-9 rounded-lg border border-border bg-surface px-2 text-sm"
           >
             <option value="">Todas as filas</option>
-            {queues.status === 'success' && queues.data.map((f) => <option key={f.id} value={f.name}>{f.name}</option>)}
+            {queues.status === 'success' &&
+              queues.data.map((f) => (
+                <option key={f.id} value={f.name}>
+                  {f.name}
+                </option>
+              ))}
           </select>
         </label>
-        <Input label="Busca" value={q} onChange={(e) => setQ(e.target.value)} placeholder="id, tipo, chave…" className="h-9" />
-        <Button type="submit" size="sm">Filtrar</Button>
+        <Input
+          label="Busca"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="id, tipo, chave…"
+          className="h-9"
+        />
+        <Button type="submit" size="sm">
+          Filtrar
+        </Button>
       </form>
 
-      {actionError && <p role="alert" className="text-sm text-danger">{actionError}</p>}
+      {actionError && (
+        <p role="alert" className="text-sm text-danger">
+          {actionError}
+        </p>
+      )}
 
       {list.status === 'loading' && <Loading />}
       {list.status === 'error' && <ErrorState error={list.error} onRetry={list.reload} />}
@@ -135,7 +161,9 @@ export function TasksPage() {
           <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-fg-muted">
-                <th className="px-3 py-2"><span className="sr-only">Selecionar</span></th>
+                <th className="px-3 py-2">
+                  <span className="sr-only">Selecionar</span>
+                </th>
                 <th className="px-3 py-2">Id</th>
                 <th className="px-3 py-2">Tipo</th>
                 <th className="px-3 py-2">Fila</th>
@@ -143,12 +171,17 @@ export function TasksPage() {
                 <th className="px-3 py-2">Prioridade</th>
                 <th className="px-3 py-2">Tentativas</th>
                 <th className="px-3 py-2">Criada em</th>
-                <th className="px-3 py-2"><span className="sr-only">Ações</span></th>
+                <th className="px-3 py-2">
+                  <span className="sr-only">Ações</span>
+                </th>
               </tr>
             </thead>
             <tbody>
               {list.data.tasks.map((t) => (
-                <tr key={t.id} className="border-b border-border last:border-0 hover:bg-surface-muted/60">
+                <tr
+                  key={t.id}
+                  className="border-b border-border last:border-0 hover:bg-surface-muted/60"
+                >
                   <td className="px-3 py-2">
                     {canWrite && retryable(t) && (
                       <input
@@ -160,20 +193,32 @@ export function TasksPage() {
                     )}
                   </td>
                   <td className="px-3 py-2 tabular-nums">
-                    <Link href={`/tarefas/${t.id}`} className="text-primary underline">#{t.id}</Link>
+                    <Link href={`/tarefas/${t.id}`} className="text-primary underline">
+                      #{t.id}
+                    </Link>
                   </td>
                   <td className="px-3 py-2">{t.type}</td>
                   <td className="px-3 py-2">{t.queue}</td>
                   <td className="px-3 py-2">
                     <Badge tone={STATUS_TONE[t.status]}>{statusLabel(t.status)}</Badge>
-                    {t.cancelRequested && t.status === 'running' && <Badge tone="warning" className="ml-1">cancelando</Badge>}
+                    {t.cancelRequested && t.status === 'running' && (
+                      <Badge tone="warning" className="ml-1">
+                        cancelando
+                      </Badge>
+                    )}
                   </td>
                   <td className="px-3 py-2 tabular-nums">{t.priority}</td>
-                  <td className="px-3 py-2 tabular-nums">{t.attempts}/{t.maxAttempts}</td>
-                  <td className="px-3 py-2 whitespace-nowrap text-fg-muted">{formatDateTime(t.createdAt)}</td>
+                  <td className="px-3 py-2 tabular-nums">
+                    {t.attempts}/{t.maxAttempts}
+                  </td>
+                  <td className="px-3 py-2 whitespace-nowrap text-fg-muted">
+                    {formatDateTime(t.createdAt)}
+                  </td>
                   <td className="px-3 py-2 text-right">
                     {canWrite && (t.status === 'queued' || t.status === 'running') && (
-                      <Button variant="ghost" size="sm" onClick={() => void cancelTask(t.id)}>Cancelar</Button>
+                      <Button variant="ghost" size="sm" onClick={() => void cancelTask(t.id)}>
+                        Cancelar
+                      </Button>
                     )}
                   </td>
                 </tr>
@@ -184,7 +229,14 @@ export function TasksPage() {
       )}
       {list.status === 'success' && (
         <div className="flex justify-between text-sm">
-          <Button variant="secondary" size="sm" disabled={!before} onClick={() => setBefore(undefined)}>Primeira página</Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!before}
+            onClick={() => setBefore(undefined)}
+          >
+            Primeira página
+          </Button>
           <Button
             variant="secondary"
             size="sm"

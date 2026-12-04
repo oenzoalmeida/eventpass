@@ -1,5 +1,10 @@
 const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeStyle: 'short' });
-const dateLong = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const dateLong = new Intl.DateTimeFormat('pt-BR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
 const time = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
@@ -29,4 +34,5 @@ export function fromLocalInput(value: string): string {
 }
 
 export const formatNumber = (n: number) => n.toLocaleString('pt-BR');
-export const formatPercent = (n: number) => `${n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
+export const formatPercent = (n: number) =>
+  `${n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;

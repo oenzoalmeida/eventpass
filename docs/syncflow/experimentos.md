@@ -51,10 +51,10 @@ Leitura: trabalho de E/S escala de forma sublinear até 4 processos (1,9x com 2,
 
 40 tarefas de crédito, cada uma com pausa de 1,5 s **após** aplicar o efeito (para abrir a janela de falha de forma determinística). Um processo worker com 8 simultâneas é morto com `SIGKILL` quando 8 efeitos já estão gravados; outro processo assume.
 
-| Handler                  | Tarefas concluídas | Linhas no livro | Efeitos duplicados | Recuperadas |
-| ------------------------ | ------------------ | --------------- | ------------------ | ----------- |
-| `demo.naive.credit`      | 40 de 40           | 48 (esperado 40) | **8**             | sim         |
-| `demo.ledger.credit`     | 40 de 40           | 40               | **0**             | sim         |
+| Handler              | Tarefas concluídas | Linhas no livro  | Efeitos duplicados | Recuperadas |
+| -------------------- | ------------------ | ---------------- | ------------------ | ----------- |
+| `demo.naive.credit`  | 40 de 40           | 48 (esperado 40) | **8**              | sim         |
+| `demo.ledger.credit` | 40 de 40           | 40               | **0**              | sim         |
 
 As 8 tarefas em execução na hora da morte foram entregues de novo (at-least-once). Sem chave de efeito, os 8 créditos foram duplicados; com chave, nenhum. Tempo da morte até a conclusão de tudo: cerca de 24 a 27 s, dominado pela espera do lease (20 s) e pela pausa artificial de 1,5 s por lote. Limite: um único cenário de falha, um banco, uma máquina.
 

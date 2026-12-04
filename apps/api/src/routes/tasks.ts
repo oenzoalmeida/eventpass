@@ -1,5 +1,11 @@
 import type { FastifyInstance } from 'fastify';
-import { TASK_TYPE_INFO, TASK_STATUSES, createTaskRequestSchema, z, type Task } from '@syncflow/shared';
+import {
+  TASK_TYPE_INFO,
+  TASK_STATUSES,
+  createTaskRequestSchema,
+  z,
+  type Task,
+} from '@syncflow/shared';
 import { requirePermission } from '../auth/plugin.js';
 import { cancelTask, enqueue, requeueTasks } from '../queue/core.js';
 import { InvalidPayloadError, QueueNotFoundError, UnknownTaskTypeError } from '../queue/errors.js';
@@ -111,10 +117,10 @@ export async function taskRoutes(app: FastifyInstance) {
       where.push('t.id < ?');
       params.push(q.before);
     }
-    const rows = await app.db.all<TaskRow>(`${TASK_SELECT} WHERE ${where.join(' AND ')} ORDER BY t.id DESC LIMIT ?`, [
-      ...params,
-      q.limit + 1,
-    ]);
+    const rows = await app.db.all<TaskRow>(
+      `${TASK_SELECT} WHERE ${where.join(' AND ')} ORDER BY t.id DESC LIMIT ?`,
+      [...params, q.limit + 1],
+    );
     const page = rows.slice(0, q.limit).map(toTask);
     return { tasks: page, nextBefore: rows.length > q.limit ? page[page.length - 1]!.id : null };
   });
@@ -125,13 +131,22 @@ export async function taskRoutes(app: FastifyInstance) {
     const p = request.principal!;
     try {
       const res = await enqueue(app.db, p.orgId, { ...body, createdBy: p.actor });
-      const row = await app.db.get<TaskRow>(`${TASK_SELECT} WHERE t.id = ? AND t.org_id = ?`, [res.id, p.orgId]);
-      return reply.code(res.deduplicated ? 200 : 201).send({ task: toTask(row!), deduplicated: res.deduplicated });
+      const row = await app.db.get<TaskRow>(`${TASK_SELECT} WHERE t.id = ? AND t.org_id = ?`, [
+        res.id,
+        p.orgId,
+      ]);
+      return reply
+        .code(res.deduplicated ? 200 : 201)
+        .send({ task: toTask(row!), deduplicated: res.deduplicated });
     } catch (err) {
-      if (err instanceof QueueNotFoundError) return reply.code(404).send({ error: 'queue_not_found', message: err.message });
+      if (err instanceof QueueNotFoundError)
+        return reply.code(404).send({ error: 'queue_not_found', message: err.message });
       if (err instanceof InvalidPayloadError)
-        return reply.code(400).send({ error: 'invalid_payload', message: err.message, issues: err.issues });
-      if (err instanceof UnknownTaskTypeError) return reply.code(400).send({ error: 'unknown_task_type', message: err.message });
+        return reply
+          .code(400)
+          .send({ error: 'invalid_payload', message: err.message, issues: err.issues });
+      if (err instanceof UnknownTaskTypeError)
+        return reply.code(400).send({ error: 'unknown_task_type', message: err.message });
       throw err;
     }
   });
@@ -140,17 +155,34 @@ export async function taskRoutes(app: FastifyInstance) {
     const params = parseOr400(idParam, request.params, reply);
     if (!params) return;
     const orgId = request.principal!.orgId;
-    const row = await app.db.get<TaskRow>(`${TASK_SELECT} WHERE t.id = ? AND t.org_id = ?`, [params.id, orgId]);
-    if (!row) return reply.code(404).send({ error: 'not_found', message: 'Tarefa não encontrada.' });
+    const row = await app.db.get<TaskRow>(`${TASK_SELECT} WHERE t.id = ? AND t.org_id = ?`, [
+      params.id,
+      orgId,
+    ]);
+    if (!row)
+      return reply.code(404).send({ error: 'not_found', message: 'Tarefa não encontrada.' });
     const runs = await app.db.all<{
-      id: number; attempt: number; worker_id: string; started_at: Date; finished_at: Date | null; status: string;
-      error: string | null; duration_ms: number | null; wait_ms: number | null;
+      id: number;
+      attempt: number;
+      worker_id: string;
+      started_at: Date;
+      finished_at: Date | null;
+      status: string;
+      error: string | null;
+      duration_ms: number | null;
+      wait_ms: number | null;
     }>(
       `SELECT id, attempt, worker_id, started_at, finished_at, status, error, duration_ms, wait_ms FROM task_runs
        WHERE task_id = ? AND org_id = ? ORDER BY id`,
       [params.id, orgId],
     );
-    const events = await app.db.all<{ id: number; ts: Date; kind: string; actor: string; data: unknown }>(
+    const events = await app.db.all<{
+      id: number;
+      ts: Date;
+      kind: string;
+      actor: string;
+      data: unknown;
+    }>(
       `SELECT id, ts, kind, actor, data FROM task_events WHERE task_id = ? AND org_id = ? ORDER BY id`,
       [params.id, orgId],
     );
@@ -167,20 +199,46 @@ export async function taskRoutes(app: FastifyInstance) {
         durationMs: r.duration_ms,
         waitMs: r.wait_ms,
       })),
-      events: events.map((e) => ({ id: e.id, ts: iso(e.ts)!, kind: e.kind, actor: e.actor, data: e.data })),
+      events: events.map((e) => ({
+        id: e.id,
+        ts: iso(e.ts)!,
+        kind: e.kind,
+        actor: e.actor,
+        data: e.data,
+      })),
     };
   });
 
   app.get('/api/tasks/:id/logs', read, async (request, reply) => {
     const params = parseOr400(idParam, request.params, reply);
     if (!params) return;
-    const owned = await app.db.all<{ id: number }>('SELECT id FROM tasks WHERE id = ? AND org_id = ?', [params.id, request.principal!.orgId]);
-    if (owned.length === 0) return reply.code(404).send({ error: 'not_found', message: 'Tarefa não encontrada.' });
-    const rows = await app.db.all<{ id: number; ts: Date; attempt: number; level: string; message: string; fields: unknown }>(
+    const owned = await app.db.all<{ id: number }>(
+      'SELECT id FROM tasks WHERE id = ? AND org_id = ?',
+      [params.id, request.principal!.orgId],
+    );
+    if (owned.length === 0)
+      return reply.code(404).send({ error: 'not_found', message: 'Tarefa não encontrada.' });
+    const rows = await app.db.all<{
+      id: number;
+      ts: Date;
+      attempt: number;
+      level: string;
+      message: string;
+      fields: unknown;
+    }>(
       `SELECT id, ts, attempt, level, message, fields FROM task_logs WHERE task_id = ? AND org_id = ? ORDER BY id LIMIT 500`,
       [params.id, request.principal!.orgId],
     );
-    return { logs: rows.map((r) => ({ id: r.id, ts: iso(r.ts)!, attempt: r.attempt, level: r.level, message: r.message, fields: r.fields })) };
+    return {
+      logs: rows.map((r) => ({
+        id: r.id,
+        ts: iso(r.ts)!,
+        attempt: r.attempt,
+        level: r.level,
+        message: r.message,
+        fields: r.fields,
+      })),
+    };
   });
 
   app.post('/api/tasks/:id/cancel', write, async (request, reply) => {
@@ -188,9 +246,13 @@ export async function taskRoutes(app: FastifyInstance) {
     if (!params) return;
     const p = request.principal!;
     const result = await cancelTask(app.db, p.orgId, params.id, p.actor);
-    if (result === 'not_found') return reply.code(404).send({ error: 'not_found', message: 'Tarefa não encontrada.' });
+    if (result === 'not_found')
+      return reply.code(404).send({ error: 'not_found', message: 'Tarefa não encontrada.' });
     if (result === 'not_cancellable')
-      return reply.code(409).send({ error: 'not_cancellable', message: 'A tarefa já terminou e não pode ser cancelada.' });
+      return reply.code(409).send({
+        error: 'not_cancellable',
+        message: 'A tarefa já terminou e não pode ser cancelada.',
+      });
     return { result };
   });
 
@@ -204,8 +266,16 @@ export async function taskRoutes(app: FastifyInstance) {
 
   app.get('/api/failures', read, async (request) => {
     const rows = await app.db.all<{
-      run_id: number; task_id: number; type: string; queue_name: string; attempt: number; worker_id: string;
-      status: string; error: string | null; finished_at: Date | null; task_status: Task['status'];
+      run_id: number;
+      task_id: number;
+      type: string;
+      queue_name: string;
+      attempt: number;
+      worker_id: string;
+      status: string;
+      error: string | null;
+      finished_at: Date | null;
+      task_status: Task['status'];
     }>(
       `SELECT r.id AS run_id, r.task_id, t.type, q.name AS queue_name, r.attempt, r.worker_id, r.status, r.error,
               r.finished_at, t.status AS task_status
@@ -216,8 +286,16 @@ export async function taskRoutes(app: FastifyInstance) {
     );
     return {
       failures: rows.map((r) => ({
-        runId: r.run_id, taskId: r.task_id, taskType: r.type, queue: r.queue_name, attempt: r.attempt,
-        workerId: r.worker_id, status: r.status, error: r.error, finishedAt: iso(r.finished_at), taskStatus: r.task_status,
+        runId: r.run_id,
+        taskId: r.task_id,
+        taskType: r.type,
+        queue: r.queue_name,
+        attempt: r.attempt,
+        workerId: r.worker_id,
+        status: r.status,
+        error: r.error,
+        finishedAt: iso(r.finished_at),
+        taskStatus: r.task_status,
       })),
     };
   });

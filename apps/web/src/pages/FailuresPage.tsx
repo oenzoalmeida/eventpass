@@ -18,7 +18,8 @@ export function FailuresPage() {
   const canWrite = user ? can(user.role, 'tasks:write') : false;
 
   if (failures.status === 'loading') return <Loading />;
-  if (failures.status === 'error') return <ErrorState error={failures.error} onRetry={failures.reload} />;
+  if (failures.status === 'error')
+    return <ErrorState error={failures.error} onRetry={failures.reload} />;
 
   const toggle = (id: number) =>
     setSelected((s) => {
@@ -35,7 +36,10 @@ export function FailuresPage() {
       const res = await api.retryTasks([...selected]);
       setSelected(new Set());
       failures.reload();
-      if (res.skipped.length > 0) setError(`${res.skipped.length} tarefa(s) não puderam ser reprocessadas (já ativas ou concluídas).`);
+      if (res.skipped.length > 0)
+        setError(
+          `${res.skipped.length} tarefa(s) não puderam ser reprocessadas (já ativas ou concluídas).`,
+        );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Falha ao reprocessar.');
     } finally {
@@ -48,7 +52,9 @@ export function FailuresPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Falhas</h1>
-          <p className="text-sm text-fg-muted">Últimas 100 execuções que falharam, estouraram o tempo ou foram abandonadas.</p>
+          <p className="text-sm text-fg-muted">
+            Últimas 100 execuções que falharam, estouraram o tempo ou foram abandonadas.
+          </p>
         </div>
         {canWrite && selected.size > 0 && (
           <Button size="sm" loading={busy} onClick={() => void retry()}>
@@ -56,16 +62,24 @@ export function FailuresPage() {
           </Button>
         )}
       </div>
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
       {failures.data.failures.length === 0 && (
-        <EmptyState title="Nenhuma falha recente">Quando uma execução falhar, ela aparece aqui com o motivo.</EmptyState>
+        <EmptyState title="Nenhuma falha recente">
+          Quando uma execução falhar, ela aparece aqui com o motivo.
+        </EmptyState>
       )}
       {failures.data.failures.length > 0 && (
         <Card className="overflow-x-auto p-0">
           <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-fg-muted">
-                <th className="px-3 py-2"><span className="sr-only">Selecionar</span></th>
+                <th className="px-3 py-2">
+                  <span className="sr-only">Selecionar</span>
+                </th>
                 <th className="px-3 py-2">Tarefa</th>
                 <th className="px-3 py-2">Tipo</th>
                 <th className="px-3 py-2">Fila</th>
@@ -80,19 +94,38 @@ export function FailuresPage() {
                 <tr key={f.runId} className="border-b border-border last:border-0">
                   <td className="px-3 py-2">
                     {canWrite && (
-                      <input type="checkbox" aria-label={`Selecionar tarefa ${f.taskId}`} checked={selected.has(f.taskId)} onChange={() => toggle(f.taskId)} />
+                      <input
+                        type="checkbox"
+                        aria-label={`Selecionar tarefa ${f.taskId}`}
+                        checked={selected.has(f.taskId)}
+                        onChange={() => toggle(f.taskId)}
+                      />
                     )}
                   </td>
                   <td className="px-3 py-2 tabular-nums">
-                    <Link href={`/tarefas/${f.taskId}`} className="text-primary underline">#{f.taskId}</Link>
-                    {f.taskStatus === 'dead' && <Badge tone="danger" className="ml-1">DLQ</Badge>}
+                    <Link href={`/tarefas/${f.taskId}`} className="text-primary underline">
+                      #{f.taskId}
+                    </Link>
+                    {f.taskStatus === 'dead' && (
+                      <Badge tone="danger" className="ml-1">
+                        DLQ
+                      </Badge>
+                    )}
                   </td>
                   <td className="px-3 py-2">{f.taskType}</td>
                   <td className="px-3 py-2">{f.queue}</td>
                   <td className="px-3 py-2 tabular-nums">{f.attempt}</td>
-                  <td className="px-3 py-2"><Badge tone={RUN_STATUS_TONE[f.status] ?? 'neutral'}>{RUN_STATUS_LABEL[f.status] ?? f.status}</Badge></td>
-                  <td className="max-w-64 truncate px-3 py-2 text-fg-muted" title={f.error ?? ''}>{f.error ?? '—'}</td>
-                  <td className="px-3 py-2 whitespace-nowrap text-fg-muted">{f.finishedAt ? formatDateTime(f.finishedAt) : '—'}</td>
+                  <td className="px-3 py-2">
+                    <Badge tone={RUN_STATUS_TONE[f.status] ?? 'neutral'}>
+                      {RUN_STATUS_LABEL[f.status] ?? f.status}
+                    </Badge>
+                  </td>
+                  <td className="max-w-64 truncate px-3 py-2 text-fg-muted" title={f.error ?? ''}>
+                    {f.error ?? '—'}
+                  </td>
+                  <td className="px-3 py-2 whitespace-nowrap text-fg-muted">
+                    {f.finishedAt ? formatDateTime(f.finishedAt) : '—'}
+                  </td>
                 </tr>
               ))}
             </tbody>

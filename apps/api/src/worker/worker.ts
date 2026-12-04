@@ -54,7 +54,8 @@ interface Active {
  */
 export class Worker {
   readonly id: string;
-  readonly opts: Required<Omit<WorkerOptions, 'db' | 'id' | 'backoff' | 'log'>> & Pick<WorkerOptions, 'backoff'>;
+  readonly opts: Required<Omit<WorkerOptions, 'db' | 'id' | 'backoff' | 'log'>> &
+    Pick<WorkerOptions, 'backoff'>;
   private db: PgClient;
   private logSink: (entry: Record<string, unknown>) => void;
   private active = new Map<number, Active>();
@@ -86,7 +87,11 @@ export class Worker {
     this.logSink = options.log ?? ((e) => console.log(JSON.stringify(e)));
   }
 
-  private log(level: 'debug' | 'info' | 'warn' | 'error', msg: string, extra: Record<string, unknown> = {}) {
+  private log(
+    level: 'debug' | 'info' | 'warn' | 'error',
+    msg: string,
+    extra: Record<string, unknown> = {},
+  ) {
     this.logSink({ ts: new Date().toISOString(), level, msg, worker: this.id, ...extra });
   }
 
@@ -114,7 +119,10 @@ export class Worker {
     };
     reapLoop();
     for (let i = 0; i < this.opts.concurrency; i++) this.slots.push(this.slot());
-    this.log('info', 'worker iniciado', { concurrency: this.opts.concurrency, leaseSeconds: this.opts.leaseSeconds });
+    this.log('info', 'worker iniciado', {
+      concurrency: this.opts.concurrency,
+      leaseSeconds: this.opts.leaseSeconds,
+    });
   }
 
   /** Para de reivindicar, espera as tarefas em andamento até `graceMs` e libera as restantes. */
@@ -124,7 +132,8 @@ export class Worker {
     this.log('info', 'worker drenando', { running: this.active.size });
     this.wake();
     const deadline = Date.now() + graceMs;
-    while (this.active.size > 0 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
+    while (this.active.size > 0 && Date.now() < deadline)
+      await new Promise((r) => setTimeout(r, 50));
     for (const a of this.active.values()) this.abort(a, 'shutdown');
     await Promise.allSettled(this.slots);
     this.running = false;
@@ -163,7 +172,12 @@ export class Worker {
     while (this.running && !this.draining) {
       let task: ClaimedTask | null = null;
       try {
-        task = await claim(this.db, this.id, { leaseSeconds: this.opts.leaseSeconds }, this.limited);
+        task = await claim(
+          this.db,
+          this.id,
+          { leaseSeconds: this.opts.leaseSeconds },
+          this.limited,
+        );
       } catch (err) {
         this.log('error', 'falha ao reivindicar tarefa', { error: String(err) });
         await new Promise((r) => setTimeout(r, 1000));
@@ -192,13 +206,26 @@ export class Worker {
       task,
       signal: entry.controller.signal,
       db: this.db,
-      log: (level: 'debug' | 'info' | 'warn' | 'error', message: string, fields: Record<string, unknown> = {}) => {
-        this.log(level, message, { taskId: task.id, orgId: task.orgId, attempt: task.attempt, type: task.type, ...fields });
+      log: (
+        level: 'debug' | 'info' | 'warn' | 'error',
+        message: string,
+        fields: Record<string, unknown> = {},
+      ) => {
+        this.log(level, message, {
+          taskId: task.id,
+          orgId: task.orgId,
+          attempt: task.attempt,
+          type: task.type,
+          ...fields,
+        });
         return appendLog(this.db, task, level, message, fields).catch(() => {});
       },
     };
     try {
-      await ctx.log('info', 'execução iniciada', { waitMs: Math.round(task.waitMs), queueId: task.queueId });
+      await ctx.log('info', 'execução iniciada', {
+        waitMs: Math.round(task.waitMs),
+        queueId: task.queueId,
+      });
       const handler = this.opts.handlers[task.type];
       if (!handler) throw new PermanentError(`tipo de tarefa sem handler: ${task.type}`);
       let payload: Record<string, unknown>;
@@ -225,7 +252,10 @@ export class Worker {
   }
 
   private async discard(task: ClaimedTask, why: string) {
-    this.log('warn', 'resultado descartado: o worker não é mais dono da tarefa', { taskId: task.id, why });
+    this.log('warn', 'resultado descartado: o worker não é mais dono da tarefa', {
+      taskId: task.id,
+      why,
+    });
   }
 
   private async handleError(entry: Active, err: unknown, durationMs: number) {
@@ -233,7 +263,8 @@ export class Worker {
     const message = err instanceof Error ? err.message : String(err);
     if (entry.why === 'lost') return this.discard(task, 'lost');
     const permanent = err instanceof PermanentError;
-    const kind = entry.why === 'timeout' ? 'timed_out' : entry.why === 'cancel' ? 'cancelled' : 'failed';
+    const kind =
+      entry.why === 'timeout' ? 'timed_out' : entry.why === 'cancel' ? 'cancelled' : 'failed';
     const error =
       entry.why === 'timeout'
         ? `tempo limite de ${task.timeoutSeconds}s excedido`
@@ -244,7 +275,13 @@ export class Worker {
             : message;
     this.failed++;
     try {
-      const res = await fail(this.db, task, this.id, { error, kind, retryable: !permanent }, this.opts.backoff);
+      const res = await fail(
+        this.db,
+        task,
+        this.id,
+        { error, kind, retryable: !permanent },
+        this.opts.backoff,
+      );
       this.log(res.accepted && res.status === 'queued' ? 'warn' : 'error', 'execução falhou', {
         taskId: task.id,
         attempt: task.attempt,
@@ -252,7 +289,10 @@ export class Worker {
         error,
         durationMs,
       });
-      await appendLog(this.db, task, 'error', error, { outcome: res.status ?? 'rejected', durationMs }).catch(() => {});
+      await appendLog(this.db, task, 'error', error, {
+        outcome: res.status ?? 'rejected',
+        durationMs,
+      }).catch(() => {});
     } catch (dbErr) {
       // Sem banco para registrar a falha: o lease expira e o reaper recupera a tarefa.
       this.log('error', 'não foi possível registrar a falha; o reaper recuperará a tarefa', {
@@ -301,7 +341,12 @@ export class Worker {
         offlineAfterSeconds: this.opts.leaseSeconds,
         backoff: this.opts.backoff,
       });
-      for (const r of res.reaped) this.log('warn', 'tarefa recuperada', { taskId: r.id, reason: r.reason, outcome: r.outcome });
+      for (const r of res.reaped)
+        this.log('warn', 'tarefa recuperada', {
+          taskId: r.id,
+          reason: r.reason,
+          outcome: r.outcome,
+        });
     } catch (err) {
       this.log('warn', 'reaper falhou', { error: String(err) });
     }

@@ -23,7 +23,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         {label}
         {props.required && (
           <span className="text-danger" aria-hidden="true">
-            {' '}*
+            {' '}
+            *
           </span>
         )}
       </label>

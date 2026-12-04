@@ -23,7 +23,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBound
   render() {
     if (this.state.hasError) {
       return (
-        <div role="alert" className="mx-auto flex max-w-md flex-col items-center gap-4 py-16 text-center">
+        <div
+          role="alert"
+          className="mx-auto flex max-w-md flex-col items-center gap-4 py-16 text-center"
+        >
           <h1 className="text-xl font-bold">Algo deu errado</h1>
           <p className="text-sm text-fg-muted">
             Ocorreu um erro inesperado nesta página. Recarregar costuma resolver.

@@ -47,15 +47,15 @@ Resultados, método e limites: `docs/syncflow/experimentos.md`.
 
 ## Documentação
 
-| Documento                                | Assunto                                                      |
-| ---------------------------------------- | ------------------------------------------------------------ |
-| `docs/syncflow/arquitetura.md`           | Componentes, modelo de dados, fluxo da tarefa                |
-| `docs/syncflow/academico.md`             | Concorrência, transações, at-least-once, idempotência        |
-| `docs/syncflow/experimentos.md`          | Experimentos reproduzíveis e resultados reais                |
-| `docs/syncflow/seguranca.md`             | Autenticação, papéis, isolamento, superfície de ataque       |
-| `docs/syncflow/hospedagem-gratuita.md`   | Avaliação de hospedagem gratuita                             |
-| `docs/syncflow/runbook-recuperacao.md`   | Operação e recuperação                                       |
-| `docs/syncflow/limitacoes.md`            | Limites conhecidos                                           |
+| Documento                              | Assunto                                                |
+| -------------------------------------- | ------------------------------------------------------ |
+| `docs/syncflow/arquitetura.md`         | Componentes, modelo de dados, fluxo da tarefa          |
+| `docs/syncflow/academico.md`           | Concorrência, transações, at-least-once, idempotência  |
+| `docs/syncflow/experimentos.md`        | Experimentos reproduzíveis e resultados reais          |
+| `docs/syncflow/seguranca.md`           | Autenticação, papéis, isolamento, superfície de ataque |
+| `docs/syncflow/hospedagem-gratuita.md` | Avaliação de hospedagem gratuita                       |
+| `docs/syncflow/runbook-recuperacao.md` | Operação e recuperação                                 |
+| `docs/syncflow/limitacoes.md`          | Limites conhecidos                                     |
 
 Capturas reais (desktop 1440x900 e mobile 390x844, dados fictícios): `docs/syncflow/screenshots/`. Gere de novo com `scripts/screenshots.mjs`.
 

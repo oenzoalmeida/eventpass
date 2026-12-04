@@ -27,7 +27,7 @@ Limite dessa prova: ela cobre efeitos dentro do **mesmo Postgres**. Efeitos em s
 
 ## Retentativas e backoff
 
-Atraso = `base · 2^(tentativa-1)` com jitter, limitado a um teto. O jitter evita que muitas tarefas falhas voltem juntas. Teste: `falha com retentativa aplica backoff crescente`.
+Atraso exponencial em `base · 2^(tentativa-1)` com jitter. O jitter evita que muitas tarefas falhas voltem juntas. Teste: `falha com retentativa aplica backoff crescente`.
 
 ## Agendamento e prioridade
 

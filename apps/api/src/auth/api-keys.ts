@@ -23,10 +23,15 @@ export async function createApiKey(
 
 export async function findApiKey(db: DbClient, secret: string) {
   if (!secret.startsWith(API_KEY_PREFIX)) return null;
-  const row = await db.get<{ id: number; org_id: number; role: 'operator' | 'viewer'; name: string }>(
-    `SELECT id, org_id, role, name FROM api_keys WHERE key_hash = ? AND revoked_at IS NULL`,
-    [sha256(secret)],
-  );
-  if (row) void db.run('UPDATE api_keys SET last_used_at = now() WHERE id = ?', [row.id]).catch(() => {});
+  const row = await db.get<{
+    id: number;
+    org_id: number;
+    role: 'operator' | 'viewer';
+    name: string;
+  }>(`SELECT id, org_id, role, name FROM api_keys WHERE key_hash = ? AND revoked_at IS NULL`, [
+    sha256(secret),
+  ]);
+  if (row)
+    void db.run('UPDATE api_keys SET last_used_at = now() WHERE id = ?', [row.id]).catch(() => {});
   return row;
 }

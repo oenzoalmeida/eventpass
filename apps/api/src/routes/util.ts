@@ -6,7 +6,8 @@ export function parseOr400<T>(schema: z.ZodType<T>, data: unknown, reply: Fastif
   const parsed = schema.safeParse(data);
   if (parsed.success) return parsed.data;
   const issues: Record<string, string[]> = {};
-  for (const issue of parsed.error.issues) (issues[issue.path.join('.') || 'body'] ??= []).push(issue.message);
+  for (const issue of parsed.error.issues)
+    (issues[issue.path.join('.') || 'body'] ??= []).push(issue.message);
   void reply.code(400).send({ error: 'validation_error', message: 'Dados inválidos.', issues });
   return null;
 }

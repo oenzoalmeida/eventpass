@@ -22,7 +22,12 @@ export function PerformancePage() {
         <h1 className="text-2xl font-bold">Desempenho</h1>
         <div className="flex gap-1" role="group" aria-label="Janela de tempo">
           {WINDOWS.map((w) => (
-            <Button key={w.value} variant={window === w.value ? 'primary' : 'secondary'} size="sm" onClick={() => setWindow(w.value)}>
+            <Button
+              key={w.value}
+              variant={window === w.value ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => setWindow(w.value)}
+            >
               {w.label}
             </Button>
           ))}
@@ -36,23 +41,61 @@ export function PerformancePage() {
             <Stat label="Concluídas" value={metrics.data.window.completed} />
             <Stat
               label="Taxa de sucesso"
-              value={metrics.data.window.successRate == null ? '—' : `${(metrics.data.window.successRate).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`}
+              value={
+                metrics.data.window.successRate == null
+                  ? '—'
+                  : `${metrics.data.window.successRate.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
+              }
             />
-            <Stat label="Vazão/min" value={metrics.data.window.throughputPerMinute.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} />
-            <Stat label="Espera p95" value={formatMs(metrics.data.window.waitMs.p95)} hint={`p50 ${formatMs(metrics.data.window.waitMs.p50)} · p99 ${formatMs(metrics.data.window.waitMs.p99)}`} />
-            <Stat label="Execução p95" value={formatMs(metrics.data.window.runMs.p95)} hint={`p50 ${formatMs(metrics.data.window.runMs.p50)} · p99 ${formatMs(metrics.data.window.runMs.p99)}`} />
-            <Stat label="Execuções falhas" value={metrics.data.window.failedRuns + metrics.data.window.timedOutRuns + metrics.data.window.abandonedRuns} hint={`${metrics.data.window.timedOutRuns} timeout · ${metrics.data.window.abandonedRuns} abandonadas`} />
+            <Stat
+              label="Vazão/min"
+              value={metrics.data.window.throughputPerMinute.toLocaleString('pt-BR', {
+                maximumFractionDigits: 1,
+              })}
+            />
+            <Stat
+              label="Espera p95"
+              value={formatMs(metrics.data.window.waitMs.p95)}
+              hint={`p50 ${formatMs(metrics.data.window.waitMs.p50)} · p99 ${formatMs(metrics.data.window.waitMs.p99)}`}
+            />
+            <Stat
+              label="Execução p95"
+              value={formatMs(metrics.data.window.runMs.p95)}
+              hint={`p50 ${formatMs(metrics.data.window.runMs.p50)} · p99 ${formatMs(metrics.data.window.runMs.p99)}`}
+            />
+            <Stat
+              label="Execuções falhas"
+              value={
+                metrics.data.window.failedRuns +
+                metrics.data.window.timedOutRuns +
+                metrics.data.window.abandonedRuns
+              }
+              hint={`${metrics.data.window.timedOutRuns} timeout · ${metrics.data.window.abandonedRuns} abandonadas`}
+            />
           </dl>
 
           <Card>
             <CardTitle>Série temporal</CardTitle>
-            <div className="mt-4 flex h-40 items-end gap-1" role="img" aria-label="Gráfico de barras da série temporal">
-              {metrics.data.series.length === 0 && <p className="text-sm text-fg-muted">Sem dados na janela.</p>}
+            <div
+              className="mt-4 flex h-40 items-end gap-1"
+              role="img"
+              aria-label="Gráfico de barras da série temporal"
+            >
+              {metrics.data.series.length === 0 && (
+                <p className="text-sm text-fg-muted">Sem dados na janela.</p>
+              )}
               {metrics.data.series.map((s) => {
                 const max = Math.max(1, ...metrics.data.series.map((x) => x.succeeded + x.failed));
                 return (
-                  <div key={s.t} className="flex h-full flex-1 flex-col justify-end gap-px" title={`${new Date(s.t).toLocaleString('pt-BR')}: ✓${s.succeeded} ✗${s.failed} +${s.enqueued}`}>
-                    <div className="bg-success" style={{ height: `${(s.succeeded / max) * 100}%` }} />
+                  <div
+                    key={s.t}
+                    className="flex h-full flex-1 flex-col justify-end gap-px"
+                    title={`${new Date(s.t).toLocaleString('pt-BR')}: ✓${s.succeeded} ✗${s.failed} +${s.enqueued}`}
+                  >
+                    <div
+                      className="bg-success"
+                      style={{ height: `${(s.succeeded / max) * 100}%` }}
+                    />
                     <div className="bg-danger" style={{ height: `${(s.failed / max) * 100}%` }} />
                   </div>
                 );
@@ -72,7 +115,11 @@ export function PerformancePage() {
               </thead>
               <tbody>
                 {metrics.data.byType.length === 0 && (
-                  <tr><td colSpan={4} className="px-3 py-4 text-center text-fg-muted">Sem dados na janela.</td></tr>
+                  <tr>
+                    <td colSpan={4} className="px-3 py-4 text-center text-fg-muted">
+                      Sem dados na janela.
+                    </td>
+                  </tr>
                 )}
                 {metrics.data.byType.map((t) => (
                   <tr key={t.type} className="border-b border-border last:border-0">
