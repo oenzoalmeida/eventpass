@@ -1,0 +1,62 @@
+# SyncFlow: Postgres 16 + migração + API/painel + workers escaláveis.
+#   docker compose up --build --scale worker=4
+# Credenciais abaixo são só para desenvolvimento local descartável.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: syncflow
+      POSTGRES_PASSWORD: syncflow
+      POSTGRES_DB: syncflow
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U syncflow -d syncflow']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    build: .
+    command: ['node', 'apps/api/dist/scripts/migrate.js']
+    environment: &db
+      DATABASE_URL: postgres://syncflow:syncflow@postgres:5432/syncflow
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build: .
+    environment:
+      <<: *db
+      API_PORT: '3333'
+      COOKIE_SECURE: 'false'
+    ports:
+      - '3333:3333'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3333/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  worker:
+    build: .
+    command: ['node', 'apps/api/dist/worker/main.js']
+    environment:
+      <<: *db
+      WORKER_CONCURRENCY: '4'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:

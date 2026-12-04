@@ -15,7 +15,11 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
     fn().then(
       (data) => active && setState({ status: 'success', data }),
       (error: unknown) =>
-        active && setState({ status: 'error', error: error instanceof Error ? error : new Error(String(error)) }),
+        active &&
+        setState({
+          status: 'error',
+          error: error instanceof Error ? error : new Error(String(error)),
+        }),
     );
     return () => {
       active = false;

@@ -1,5 +1,5 @@
 {
-  "name": "@eventpass/web",
+  "name": "@syncflow/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@eventpass/shared": "0.1.0",
+    "@syncflow/shared": "0.1.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

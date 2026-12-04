@@ -8,19 +8,40 @@ export interface TabItem {
 }
 
 /** Abas acessíveis (padrão WAI-ARIA): setas, Home e End movem o foco entre abas. */
-export function Tabs({ items, value, onChange, label }: { items: TabItem[]; value: string; onChange: (id: string) => void; label: string }) {
+export function Tabs({
+  items,
+  value,
+  onChange,
+  label,
+}: {
+  items: TabItem[];
+  value: string;
+  onChange: (id: string) => void;
+  label: string;
+}) {
   const base = useId();
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
-  const index = Math.max(0, items.findIndex((i) => i.id === value));
+  const index = Math.max(
+    0,
+    items.findIndex((i) => i.id === value),
+  );
 
   function onKeyDown(e: KeyboardEvent) {
     const last = items.length - 1;
     const next =
-      e.key === 'ArrowRight' ? (index === last ? 0 : index + 1)
-      : e.key === 'ArrowLeft' ? (index === 0 ? last : index - 1)
-      : e.key === 'Home' ? 0
-      : e.key === 'End' ? last
-      : null;
+      e.key === 'ArrowRight'
+        ? index === last
+          ? 0
+          : index + 1
+        : e.key === 'ArrowLeft'
+          ? index === 0
+            ? last
+            : index - 1
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? last
+              : null;
     if (next === null) return;
     e.preventDefault();
     onChange(items[next]!.id);
@@ -29,7 +50,11 @@ export function Tabs({ items, value, onChange, label }: { items: TabItem[]; valu
 
   return (
     <div>
-      <div role="tablist" aria-label={label} className="mb-6 flex gap-1 overflow-x-auto border-b border-border">
+      <div
+        role="tablist"
+        aria-label={label}
+        className="mb-6 flex gap-1 overflow-x-auto border-b border-border"
+      >
         {items.map((item, i) => {
           const selected = i === index;
           return (
@@ -48,7 +73,9 @@ export function Tabs({ items, value, onChange, label }: { items: TabItem[]; valu
               onKeyDown={onKeyDown}
               className={cn(
                 '-mb-px whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium',
-                selected ? 'border-primary text-primary' : 'border-transparent text-fg-muted hover:text-fg',
+                selected
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-fg-muted hover:text-fg',
               )}
             >
               {item.label}

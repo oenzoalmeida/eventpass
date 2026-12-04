@@ -2,7 +2,13 @@ import type { CSSProperties } from 'react';
 
 /** Bloco de esqueleto: placeholder no formato do conteúdo que está chegando. */
 export function Skeleton({ className = '', style }: { className?: string; style?: CSSProperties }) {
-  return <span aria-hidden="true" className={`ep-skeleton block rounded-md bg-surface-muted ${className}`} style={style} />;
+  return (
+    <span
+      aria-hidden="true"
+      className={`sf-skeleton block rounded-md bg-surface-muted ${className}`}
+      style={style}
+    />
+  );
 }
 
 function Status({ label }: { label: string }) {
@@ -25,7 +31,13 @@ export function PageSkeleton({ label = 'Carregando…' }: { label?: string }) {
 }
 
 /** Grade de cartões (eventos públicos). */
-export function CardGridSkeleton({ count = 4, label = 'Carregando…' }: { count?: number; label?: string }) {
+export function CardGridSkeleton({
+  count = 4,
+  label = 'Carregando…',
+}: {
+  count?: number;
+  label?: string;
+}) {
   return (
     <div>
       <Status label={label} />
@@ -44,7 +56,13 @@ export function CardGridSkeleton({ count = 4, label = 'Carregando…' }: { count
 }
 
 /** Lista com linhas simples (ranking, listas de eventos). */
-export function ListSkeleton({ rows = 5, label = 'Carregando…' }: { rows?: number; label?: string }) {
+export function ListSkeleton({
+  rows = 5,
+  label = 'Carregando…',
+}: {
+  rows?: number;
+  label?: string;
+}) {
   return (
     <div>
       <Status label={label} />
@@ -62,7 +80,13 @@ export function ListSkeleton({ rows = 5, label = 'Carregando…' }: { rows?: num
 }
 
 /** Blocos de estatísticas (dashboards admin). */
-export function StatsSkeleton({ count = 4, label = 'Carregando…' }: { count?: number; label?: string }) {
+export function StatsSkeleton({
+  count = 4,
+  label = 'Carregando…',
+}: {
+  count?: number;
+  label?: string;
+}) {
   return (
     <div>
       <Status label={label} />
@@ -79,7 +103,13 @@ export function StatsSkeleton({ count = 4, label = 'Carregando…' }: { count?: 
 }
 
 /** Tabela (painéis admin com colunas). */
-export function TableSkeleton({ rows = 6, label = 'Carregando…' }: { rows?: number; label?: string }) {
+export function TableSkeleton({
+  rows = 6,
+  label = 'Carregando…',
+}: {
+  rows?: number;
+  label?: string;
+}) {
   return (
     <div>
       <Status label={label} />

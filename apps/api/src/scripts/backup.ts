@@ -1,32 +1,29 @@
-import { existsSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 import { loadEnv } from '../env.js';
-import { openDatabase } from '../db/database.js';
 
 /**
- * Cria um backup consistente do banco com VACUUM INTO: gera um arquivo novo,
- * compactado, a partir de um snapshot atômico — seguro mesmo com a API no ar
- * (modo WAL). Depois valida o arquivo com PRAGMA integrity_check.
+ * Backup lógico via pg_dump (precisa estar instalado). Grava um dump compactado
+ * em ./backups/syncflow-<data>.dump. Nunca reutiliza bancos de outros projetos.
+ * Uso: npm run db:backup -w @syncflow/api
  */
 const env = loadEnv();
-if (env.DATABASE_URL === ':memory:') {
-  console.error('DATABASE_URL=:memory: não tem arquivo para backup.');
-  process.exit(1);
-}
-if (!existsSync(env.DATABASE_URL)) {
-  console.error(`Banco não encontrado: ${env.DATABASE_URL}`);
-  process.exit(1);
-}
-
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-const target = `${env.DATABASE_URL}.backup-${stamp}.db`;
+const dir = new URL('../../backups/', import.meta.url).pathname;
+const file = `${dir}syncflow-${stamp}.dump`;
 
-const db = openDatabase(env.DATABASE_URL);
-db.prepare('VACUUM INTO ?').run(target);
-const check = db.prepare('PRAGMA integrity_check').get() as { integrity_check: string };
-db.close();
+await new Promise<void>((resolve, reject) => {
+  const mkdir = spawn('mkdir', ['-p', dir], { stdio: 'inherit' });
+  mkdir.on('exit', (c) => (c === 0 ? resolve() : reject(new Error(`mkdir saiu com ${c}`))));
+});
 
-if (check.integrity_check !== 'ok') {
-  console.error(`Backup criado, mas integrity_check retornou: ${check.integrity_check}`);
-  process.exit(1);
-}
-console.log(`Backup criado e verificado: ${target}`);
+const child = spawn('pg_dump', ['--format=custom', `--file=${file}`, env.DATABASE_URL], {
+  stdio: 'inherit',
+});
+child.on('exit', (code) => {
+  if (code === 0) {
+    console.log(`Backup gravado em ${file}`);
+    process.exit(0);
+  }
+  console.error(`pg_dump saiu com código ${code}`);
+  process.exit(code ?? 1);
+});

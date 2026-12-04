@@ -4,9 +4,8 @@ import type { FastifyInstance } from 'fastify';
 import fastifyStatic from '@fastify/static';
 
 /**
- * Em produção, a API também serve o frontend compilado (apps/web/dist),
- * permitindo rodar tudo em um único processo e porta.
- * Rotas desconhecidas fora de /api devolvem o index.html (SPA).
+ * A API também serve o frontend compilado (apps/web/dist): um único processo e porta.
+ * Rotas desconhecidas fora de /api devolvem o index.html (SPA). O painel é privado: sem indexação.
  */
 export async function serveWeb(app: FastifyInstance, distDir: string) {
   const root = resolve(distDir);
@@ -17,9 +16,9 @@ export async function serveWeb(app: FastifyInstance, distDir: string) {
   await app.register(fastifyStatic, { root, wildcard: false, maxAge: '1h' });
   app.addHook('onSend', async (request, reply, payload) => {
     const path = request.url.split('?')[0] ?? '';
-    if (path === '/admin' || path.startsWith('/admin/') || path === '/ingresso' || path.startsWith('/ingresso/')) {
+    if (!path.startsWith('/assets/')) {
       reply.header('x-robots-tag', 'noindex, nofollow, noarchive');
-      reply.header('cache-control', 'no-store');
+      if (!path.startsWith('/api/')) reply.header('cache-control', 'no-store');
     }
     return payload;
   });

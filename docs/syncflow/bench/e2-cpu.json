@@ -1,0 +1,123 @@
+{
+  "experiment": "e2cpu",
+  "date": "2026-12-04T17:19:43.466Z",
+  "environment": {
+    "node": "v22.23.5",
+    "os": "Linux 6.1.189+",
+    "cpus": 2,
+    "cpuModel": "Intel(R) Xeon(R) Processor",
+    "memGB": 2.1,
+    "postgres": "Postgres embutido (embedded-postgres), mesma máquina, sem rede",
+    "note": "Banco, workers e gerador de carga disputam as mesmas CPUs."
+  },
+  "results": [
+    {
+      "kind": "cpu",
+      "type": "demo.cpu",
+      "payload": {
+        "iterations": 20000
+      },
+      "volume": 100,
+      "workerProcesses": 1,
+      "concurrencyPerWorker": 2,
+      "elapsedMs": {
+        "n": 2,
+        "mean": 2854,
+        "sd": 128.5,
+        "min": 2763.1752760000004,
+        "max": 2944.889472
+      },
+      "tasksPerSecond": 35
+    },
+    {
+      "kind": "cpu",
+      "type": "demo.cpu",
+      "payload": {
+        "iterations": 20000
+      },
+      "volume": 100,
+      "workerProcesses": 2,
+      "concurrencyPerWorker": 2,
+      "elapsedMs": {
+        "n": 2,
+        "mean": 1437.7,
+        "sd": 171,
+        "min": 1316.819265,
+        "max": 1558.6028680000009
+      },
+      "tasksPerSecond": 69.6
+    },
+    {
+      "kind": "cpu",
+      "type": "demo.cpu",
+      "payload": {
+        "iterations": 20000
+      },
+      "volume": 100,
+      "workerProcesses": 4,
+      "concurrencyPerWorker": 2,
+      "elapsedMs": {
+        "n": 2,
+        "mean": 1537.9,
+        "sd": 68.4,
+        "min": 1489.4933070000006,
+        "max": 1586.2861810000013
+      },
+      "tasksPerSecond": 65
+    },
+    {
+      "kind": "cpu",
+      "type": "demo.cpu",
+      "payload": {
+        "iterations": 20000
+      },
+      "volume": 300,
+      "workerProcesses": 1,
+      "concurrencyPerWorker": 2,
+      "elapsedMs": {
+        "n": 2,
+        "mean": 8307.6,
+        "sd": 287.1,
+        "min": 8104.544051000001,
+        "max": 8510.616287
+      },
+      "tasksPerSecond": 36.1
+    },
+    {
+      "kind": "cpu",
+      "type": "demo.cpu",
+      "payload": {
+        "iterations": 20000
+      },
+      "volume": 300,
+      "workerProcesses": 2,
+      "concurrencyPerWorker": 2,
+      "elapsedMs": {
+        "n": 2,
+        "mean": 4091.9,
+        "sd": 105.3,
+        "min": 4017.430874999998,
+        "max": 4166.400947999995
+      },
+      "tasksPerSecond": 73.3
+    },
+    {
+      "kind": "cpu",
+      "type": "demo.cpu",
+      "payload": {
+        "iterations": 20000
+      },
+      "volume": 300,
+      "workerProcesses": 4,
+      "concurrencyPerWorker": 2,
+      "elapsedMs": {
+        "n": 2,
+        "mean": 4354.6,
+        "sd": 107.6,
+        "min": 4278.4769030000025,
+        "max": 4430.687120999995
+      },
+      "tasksPerSecond": 68.9
+    }
+  ]
+}

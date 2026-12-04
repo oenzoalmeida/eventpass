@@ -1,63 +1,33 @@
 import type { Env } from '../env.js';
-import type { DbClient } from './client.js';
-import { SqliteClient } from './sqlite-client.js';
-import { PgClient, migratePostgres } from './pg.js';
-import { PG_MIGRATIONS } from './pg-migrations.js';
-import { openDatabase, migrate as migrateSqlite } from './database.js';
+import { PgClient, listMigrations, migratePostgres } from './pg.js';
 
 export type { DbClient } from './client.js';
-export { SqliteClient, PgClient };
-export { openDatabase, migrate as migrateSqlite } from './database.js';
+export { PgClient, migratePostgres };
+
+export function connect(
+  env: Pick<Env, 'DATABASE_URL' | 'DATABASE_SSL' | 'DB_POOL_MAX'>,
+  max?: number,
+): PgClient {
+  return new PgClient(env.DATABASE_URL, { ssl: env.DATABASE_SSL, max: max ?? env.DB_POOL_MAX });
+}
 
 /**
- * Abre o cliente conforme DATABASE_DIALECT.
- *
- * Migrações automáticas na inicialização (server.ts e Netlify Function):
- * controladas por DB_AUTO_MIGRATE — ligado fora de produção, desligado em
- * produção por padrão. Com a execução automática desligada, o banco é apenas
- * VERIFICADO contra o manifesto embutido (o bundle serverless não tem os
- * arquivos .sql): se faltar migração, o processo falha com instrução clara em
- * vez de alterar o schema silenciosamente.
+ * Abre o banco. Com DB_AUTO_MIGRATE aplica as migrações; sem ele apenas verifica
+ * que o schema está na versão do código e falha com instrução clara se não estiver.
  */
-export async function openDb(env: Env): Promise<{ db: DbClient; applied: string[] }> {
-  if (env.DATABASE_DIALECT === 'postgres') {
-    const pg = new PgClient(env.DATABASE_URL, { ssl: env.DATABASE_SSL ?? true });
-    if (env.DB_AUTO_MIGRATE) {
-      const applied = await migratePostgres(pg);
-      return { db: pg, applied };
-    }
-    await assertMigrationsUpToDate(
-      pg,
-      'npm run db:migrate (com DATABASE_DIALECT=postgres) ou defina DB_AUTO_MIGRATE=true',
-    );
-    return { db: pg, applied: [] };
-  }
-  const sqlite = new SqliteClient(openDatabase(env.DATABASE_URL));
-  const applied = migrateSqlite(sqlite.raw());
-  return { db: sqlite, applied };
-}
-
-/** Falha rápido se o banco não está na versão do código (manifesto, sem disco). */
-async function assertMigrationsUpToDate(db: DbClient, hint: string): Promise<void> {
-  const appliedRows = await db
+export async function openDb(env: Env): Promise<{ db: PgClient; applied: string[] }> {
+  const db = connect(env);
+  if (env.DB_AUTO_MIGRATE) return { db, applied: await migratePostgres(db) };
+  const rows = await db
     .all<{ name: string }>('SELECT name FROM schema_migrations')
     .catch(() => null);
-  if (!appliedRows) {
-    throw new Error(`Banco sem tabela schema_migrations. Aplique as migrações primeiro: ${hint}`);
-  }
-  const applied = new Set(appliedRows.map((r) => r.name));
-  const missing = PG_MIGRATIONS.filter((f) => !applied.has(f));
+  const applied = new Set((rows ?? []).map((r) => r.name));
+  const missing = listMigrations().filter((f) => !applied.has(f));
   if (missing.length) {
-    throw new Error(`Migrações pendentes no banco (${missing.join(', ')}). Aplique com: ${hint}`);
+    await db.close();
+    throw new Error(
+      `Migrações pendentes (${missing.join(', ')}). Rode "npm run db:migrate" ou defina DB_AUTO_MIGRATE=true.`,
+    );
   }
-}
-
-/** Usado pelo script migrate.ts, que aplica migrações explicitamente. */
-export async function migrateDb(env: Env): Promise<{ db: DbClient; applied: string[] }> {
-  if (env.DATABASE_DIALECT === 'postgres') {
-    const pg = new PgClient(env.DATABASE_URL, { ssl: env.DATABASE_SSL ?? true });
-    return { db: pg, applied: await migratePostgres(pg) };
-  }
-  const sqlite = new SqliteClient(openDatabase(env.DATABASE_URL));
-  return { db: sqlite, applied: migrateSqlite(sqlite.raw()) };
+  return { db, applied: [] };
 }

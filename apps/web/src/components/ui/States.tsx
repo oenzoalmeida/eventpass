@@ -5,7 +5,10 @@ import { Button } from './Button';
 export function Loading({ label = 'Carregando…' }: { label?: string }) {
   return (
     <p role="status" className="flex items-center gap-2 py-8 text-sm text-fg-muted">
-      <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+      <span
+        aria-hidden="true"
+        className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+      />
       {label}
     </p>
   );

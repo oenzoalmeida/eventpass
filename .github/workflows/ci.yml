@@ -1,59 +1,62 @@
-name: CI
+name: ci
 
 on:
   push:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
-      # Lockfile multiplataforma versionado; npm ci garante build reproduzível.
-      - run: npm ci --no-audit --no-fund
-      - name: Typecheck
-        run: scripts/ci-step.sh npm run typecheck
-      - name: Lint
-        if: ${{ !cancelled() }}
-        run: scripts/ci-step.sh npm run lint
-      - name: Testes
-        if: ${{ !cancelled() }}
-        run: scripts/ci-step.sh npm test
-      - name: Build
-        if: ${{ !cancelled() }}
-        run: scripts/ci-step.sh npm run build
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run test
 
-  # Testes PostgreSQL de integração OBRIGATÓRIOS: sobe um Postgres 16
-  # descartável (serviço do GitHub Actions) e trunca os dados a cada teste —
-  # nunca aponte a suíte para um banco que importe.
   postgres:
     runs-on: ubuntu-latest
     services:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
+          POSTGRES_USER: syncflow
+          POSTGRES_PASSWORD: syncflow
+          POSTGRES_DB: syncflow
+        ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
+          --health-cmd "pg_isready -U syncflow -d syncflow"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://syncflow:syncflow@localhost:5432/syncflow
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci --no-audit --no-fund
-      - name: Testes PostgreSQL
-        run: npm run test:pg
-        env:
-          PG_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
-          PG_TEST_SSL: 'false'
+      - run: npm ci
+      - run: npm run db:migrate
+      - run: npm run test:pg
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Valida a configuração do Compose
+        run: docker compose config --quiet
+      - name: Sobe a stack e verifica a saúde da API
+        run: |
+          docker compose up -d --build --wait
+          curl -fsS http://localhost:3333/api/health | grep -q '"ok"'
+          docker compose down -v

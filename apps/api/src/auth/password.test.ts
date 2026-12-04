@@ -15,7 +15,7 @@ describe('password', () => {
   });
 
   it('aceita hash com outro custo, como os criados pelos testes', async () => {
-    vi.stubEnv('EP_SCRYPT_N', '4096');
+    vi.stubEnv('SF_SCRYPT_N', '4096');
     vi.resetModules();
     const { hashPassword, verifyPassword } = await import('./password.js');
     const low = await hashPassword('senha-segura-123');
@@ -23,9 +23,9 @@ describe('password', () => {
     expect(await verifyPassword('senha-segura-123', low)).toBe(true);
   });
 
-  it('ignora EP_SCRYPT_N em produção', async () => {
+  it('ignora SF_SCRYPT_N em produção', async () => {
     vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('EP_SCRYPT_N', '4096');
+    vi.stubEnv('SF_SCRYPT_N', '4096');
     vi.resetModules();
     const { hashPassword } = await import('./password.js');
     const hash = await hashPassword('senha-segura-123');

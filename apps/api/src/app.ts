@@ -7,27 +7,30 @@ import type { FastifyError } from 'fastify';
 import type { Env } from './env.js';
 import type { DbClient } from './db/client.js';
 import { purgeExpiredSessions } from './auth/sessions.js';
-import { loadAdmin } from './auth/plugin.js';
+import { loadPrincipal } from './auth/plugin.js';
 import { healthRoutes } from './routes/health.js';
 import { authRoutes } from './routes/auth.js';
-import { adminEventRoutes } from './routes/admin-events.js';
-import { adminAttendanceRoutes } from './routes/admin-attendance.js';
-import { publicRoutes } from './routes/public.js';
+import { taskRoutes } from './routes/tasks.js';
+import { queueRoutes } from './routes/queues.js';
+import { workerRoutes } from './routes/workers.js';
+import { metricsRoutes } from './routes/metrics.js';
+import { orgRoutes } from './routes/org.js';
+import { buildOpenApi } from './openapi.js';
 import { serveWeb } from './static.js';
 
 export async function buildApp(env: Env, db: DbClient) {
   const app = Fastify({
     logger: env.NODE_ENV === 'test' ? false : { level: 'info' },
     trustProxy: env.NODE_ENV === 'production',
+    bodyLimit: 64 * 1024,
   });
 
   app.decorate('db', db);
-  app.decorateRequest('admin', null);
+  app.decorateRequest('principal', null);
 
   await app.register(helmet, {
     contentSecurityPolicy: {
       directives: {
-        // QR Code é SVG inline; imagens data: cobrem ícones gerados.
         'img-src': ["'self'", 'data:'],
         'connect-src': ["'self'"],
       },
@@ -35,7 +38,13 @@ export async function buildApp(env: Env, db: DbClient) {
   });
   await app.register(cors, { origin: env.WEB_ORIGIN, credentials: true });
   await app.register(cookie);
-  await app.register(rateLimit, { global: false });
+  // Teto geral por IP; rotas sensíveis (login, criação de tarefas) têm limites próprios, mais baixos.
+  await app.register(rateLimit, {
+    global: true,
+    max: Number(process.env.RATE_LIMIT_PER_MINUTE ?? 1200),
+    timeWindow: '1 minute',
+    allowList: (req) => req.url === '/api/health',
+  });
 
   // Bloqueia requisições que alteram estado sem JSON: com cookie SameSite=Strict,
   // isso fecha a porta para CSRF via formulários HTML de outros sites.
@@ -50,7 +59,7 @@ export async function buildApp(env: Env, db: DbClient) {
       }
     }
   });
-  app.addHook('preHandler', loadAdmin(db));
+  app.addHook('preHandler', loadPrincipal(db));
   // Erros transientes (ex.: conexão Postgres) retornam o mesmo contrato
   // {error, message} das respostas de erro intencionais, com log do causador.
   app.setErrorHandler((err: FastifyError, request, reply) => {
@@ -77,7 +86,9 @@ export async function buildApp(env: Env, db: DbClient) {
     // Demais erros do framework (ex.: 415 de mídia) seguem o fluxo padrão.
     if (err.statusCode && err.statusCode !== 500) throw err;
     request.log.error(err, 'erro não tratado');
-    return reply.code(500).send({ error: 'internal_error', message: 'Erro interno. Tente novamente.' });
+    return reply
+      .code(500)
+      .send({ error: 'internal_error', message: 'Erro interno. Tente novamente.' });
   });
 
   const purge = setInterval(() => {
@@ -88,9 +99,13 @@ export async function buildApp(env: Env, db: DbClient) {
 
   await app.register(healthRoutes);
   await app.register(authRoutes(env));
-  await app.register(adminEventRoutes);
-  await app.register(adminAttendanceRoutes);
-  await app.register(publicRoutes);
+  await app.register(taskRoutes);
+  await app.register(queueRoutes);
+  await app.register(workerRoutes);
+  await app.register(metricsRoutes);
+  await app.register(orgRoutes);
+  const openapi = buildOpenApi('0.1.0');
+  app.get('/api/openapi.json', async () => openapi);
   if (env.WEB_DIST) await serveWeb(app, env.WEB_DIST);
 
   return app;

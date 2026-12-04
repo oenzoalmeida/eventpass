@@ -1,0 +1,78 @@
+{
+  "experiment": "e1",
+  "date": "2026-12-04T17:17:40.564Z",
+  "environment": {
+    "node": "v22.23.5",
+    "os": "Linux 6.1.189+",
+    "cpus": 2,
+    "cpuModel": "Intel(R) Xeon(R) Processor",
+    "memGB": 2.1,
+    "postgres": "Postgres embutido (embedded-postgres), mesma máquina, sem rede",
+    "note": "Banco, workers e gerador de carga disputam as mesmas CPUs."
+  },
+  "results": [
+    {
+      "strategy": "naive",
+      "tasks": 2000,
+      "claimers": 8,
+      "duplicateClaims": [7220, 7128, 7195],
+      "unclaimedByLoopEnd": [0, 0, 0],
+      "tasksPerSecond": {
+        "n": 3,
+        "mean": 996.4,
+        "sd": 78.3,
+        "min": 911.2424253565702,
+        "max": 1065.2017432823302
+      },
+      "elapsedMs": {
+        "n": 3,
+        "mean": 2015.7,
+        "sd": 162.5,
+        "min": 1877.5786019999996,
+        "max": 2194.8056239999996
+      }
+    },
+    {
+      "strategy": "for-update",
+      "tasks": 2000,
+      "claimers": 8,
+      "duplicateClaims": [0, 0, 0],
+      "unclaimedByLoopEnd": [0, 0, 0],
+      "tasksPerSecond": {
+        "n": 3,
+        "mean": 1613.3,
+        "sd": 110.2,
+        "min": 1530.2009218155283,
+        "max": 1738.261598731951
+      },
+      "elapsedMs": {
+        "n": 3,
+        "mean": 1243.5,
+        "sd": 82.2,
+        "min": 1150.5748049999984,
+        "max": 1307.0179030000008
+      }
+    },
+    {
+      "strategy": "skip-locked",
+      "tasks": 2000,
+      "claimers": 8,
+      "duplicateClaims": [0, 0, 0],
+      "unclaimedByLoopEnd": [0, 0, 0],
+      "tasksPerSecond": {
+        "n": 3,
+        "mean": 2022.1,
+        "sd": 142.9,
+        "min": 1857.0538051785043,
+        "max": 2105.3601773240434
+      },
+      "elapsedMs": {
+        "n": 3,
+        "mean": 992.5,
+        "sd": 73.1,
+        "min": 949.9562220000007,
+        "max": 1076.9747189999998
+      }
+    }
+  ]
+}

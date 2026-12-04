@@ -1,8 +1,8 @@
 import { loadEnv } from '../env.js';
-import { migrateDb } from '../db/index.js';
+import { connect, migratePostgres } from '../db/index.js';
 
-const env = loadEnv();
-const { db, applied } = await migrateDb(env);
+const db = connect(loadEnv(), 2);
+const applied = await migratePostgres(db);
 console.log(applied.length ? `Aplicadas: ${applied.join(', ')}` : 'Banco já está atualizado.');
 await db.close();
 process.exit(0);

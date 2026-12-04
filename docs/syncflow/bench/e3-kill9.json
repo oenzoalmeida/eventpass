@@ -1,0 +1,41 @@
+{
+  "experiment": "e3",
+  "date": "2026-12-04T17:20:43.798Z",
+  "environment": {
+    "node": "v22.23.5",
+    "os": "Linux 6.1.189+",
+    "cpus": 2,
+    "cpuModel": "Intel(R) Xeon(R) Processor",
+    "memGB": 2.1,
+    "postgres": "Postgres embutido (embedded-postgres), mesma máquina, sem rede",
+    "note": "Banco, workers e gerador de carga disputam as mesmas CPUs."
+  },
+  "results": [
+    {
+      "handler": "demo.naive.credit",
+      "tasks": 40,
+      "runningAtKill": 8,
+      "effectsCommittedBeforeKill": 8,
+      "tasksSucceeded": 40,
+      "tasksDeliveredMoreThanOnce": 8,
+      "ledgerRows": 48,
+      "expectedLedgerRows": 40,
+      "duplicatedEffects": 8,
+      "allTasksRecovered": true,
+      "msFromKillToAllSucceeded": 26892
+    },
+    {
+      "handler": "demo.ledger.credit",
+      "tasks": 40,
+      "runningAtKill": 8,
+      "effectsCommittedBeforeKill": 8,
+      "tasksSucceeded": 40,
+      "tasksDeliveredMoreThanOnce": 8,
+      "ledgerRows": 40,
+      "expectedLedgerRows": 40,
+      "duplicatedEffects": 0,
+      "allTasksRecovered": true,
+      "msFromKillToAllSucceeded": 24398
+    }
+  ]
+}

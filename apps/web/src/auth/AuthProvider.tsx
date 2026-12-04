@@ -1,12 +1,12 @@
 import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { AdminProfile, ChangePasswordRequest, LoginRequest } from '@eventpass/shared';
+import type { UserProfile, ChangePasswordRequest, LoginRequest } from '@syncflow/shared';
 import { api, ApiRequestError } from '../lib/api';
 
 type Status = 'loading' | 'authenticated' | 'anonymous';
 
 interface AuthContextValue {
   status: Status;
-  admin: AdminProfile | null;
+  user: UserProfile | null;
   login: (data: LoginRequest) => Promise<void>;
   logout: () => Promise<void>;
   changePassword: (data: ChangePasswordRequest) => Promise<void>;
@@ -15,7 +15,7 @@ interface AuthContextValue {
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [admin, setAdmin] = useState<AdminProfile | null>(null);
+  const [user, setUser] = useState<UserProfile | null>(null);
   const [status, setStatus] = useState<Status>('loading');
 
   useEffect(() => {
@@ -24,7 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .me()
       .then((a) => {
         if (!active) return;
-        setAdmin(a);
+        setUser(a);
         setStatus('authenticated');
       })
       .catch((e: unknown) => {
@@ -39,7 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (data: LoginRequest) => {
     const a = await api.login(data);
-    setAdmin(a);
+    setUser(a);
     setStatus('authenticated');
   }, []);
 
@@ -47,20 +47,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await api.logout();
     } finally {
-      setAdmin(null);
+      setUser(null);
       setStatus('anonymous');
     }
   }, []);
 
   const changePassword = useCallback(async (data: ChangePasswordRequest) => {
     const a = await api.changePassword(data);
-    setAdmin(a);
+    setUser(a);
     setStatus('authenticated');
   }, []);
 
   const value = useMemo(
-    () => ({ status, admin, login, logout, changePassword }),
-    [status, admin, login, logout, changePassword],
+    () => ({ status, user, login, logout, changePassword }),
+    [status, user, login, logout, changePassword],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

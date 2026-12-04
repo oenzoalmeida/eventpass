@@ -2,8 +2,7 @@ import { buildApp } from './app.js';
 import { loadEnv } from './env.js';
 import { openDb } from './db/index.js';
 
-// Servidor tradicional (SQLite ou Postgres). Na homologação Netlify, quem
-// atende as requisições é netlify/functions/api.ts usando o mesmo buildApp.
+// Servidor HTTP da API (e do painel compilado). Os workers são processos separados (worker/main.ts).
 const env = loadEnv();
 const { db, applied } = await openDb(env);
 

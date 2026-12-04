@@ -1,0 +1,123 @@
+{
+  "experiment": "e2io",
+  "date": "2026-12-04T17:18:39.664Z",
+  "environment": {
+    "node": "v22.23.5",
+    "os": "Linux 6.1.189+",
+    "cpus": 2,
+    "cpuModel": "Intel(R) Xeon(R) Processor",
+    "memGB": 2.1,
+    "postgres": "Postgres embutido (embedded-postgres), mesma máquina, sem rede",
+    "note": "Banco, workers e gerador de carga disputam as mesmas CPUs."
+  },
+  "results": [
+    {
+      "kind": "io",
+      "type": "demo.sleep",
+      "payload": {
+        "ms": 50
+      },
+      "volume": 300,
+      "workerProcesses": 1,
+      "concurrencyPerWorker": 8,
+      "elapsedMs": {
+        "n": 2,
+        "mean": 2238.6,
+        "sd": 0.6,
+        "min": 2238.16977,
+        "max": 2239.0717680000002
+      },
+      "tasksPerSecond": 134
+    },
+    {
+      "kind": "io",
+      "type": "demo.sleep",
+      "payload": {
+        "ms": 50
+      },
+      "volume": 300,
+      "workerProcesses": 2,
+      "concurrencyPerWorker": 8,
+      "elapsedMs": {
+        "n": 2,
+        "mean": 1195.4,
+        "sd": 37.7,
+        "min": 1168.6813310000007,
+        "max": 1222.0456329999997
+      },
+      "tasksPerSecond": 251
+    },
+    {
+      "kind": "io",
+      "type": "demo.sleep",
+      "payload": {
+        "ms": 50
+      },
+      "volume": 300,
+      "workerProcesses": 4,
+      "concurrencyPerWorker": 8,
+      "elapsedMs": {
+        "n": 2,
+        "mean": 796.2,
+        "sd": 113.2,
+        "min": 716.1013239999993,
+        "max": 876.2138049999994
+      },
+      "tasksPerSecond": 376.8
+    },
+    {
+      "kind": "io",
+      "type": "demo.sleep",
+      "payload": {
+        "ms": 50
+      },
+      "volume": 1200,
+      "workerProcesses": 1,
+      "concurrencyPerWorker": 8,
+      "elapsedMs": {
+        "n": 2,
+        "mean": 8437.3,
+        "sd": 38.3,
+        "min": 8410.281239,
+        "max": 8464.388762999999
+      },
+      "tasksPerSecond": 142.2
+    },
+    {
+      "kind": "io",
+      "type": "demo.sleep",
+      "payload": {
+        "ms": 50
+      },
+      "volume": 1200,
+      "workerProcesses": 2,
+      "concurrencyPerWorker": 8,
+      "elapsedMs": {
+        "n": 2,
+        "mean": 4523.2,
+        "sd": 14.3,
+        "min": 4513.069835000002,
+        "max": 4533.300647
+      },
+      "tasksPerSecond": 265.3
+    },
+    {
+      "kind": "io",
+      "type": "demo.sleep",
+      "payload": {
+        "ms": 50
+      },
+      "volume": 1200,
+      "workerProcesses": 4,
+      "concurrencyPerWorker": 8,
+      "elapsedMs": {
+        "n": 2,
+        "mean": 2815.6,
+        "sd": 72.1,
+        "min": 2764.586869999999,
+        "max": 2866.5766030000013
+      },
+      "tasksPerSecond": 426.2
+    }
+  ]
+}

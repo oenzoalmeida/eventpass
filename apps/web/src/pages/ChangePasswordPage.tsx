@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { changePasswordRequestSchema } from '@eventpass/shared';
+import { changePasswordRequestSchema } from '@syncflow/shared';
 import { Button, Card, CardDescription, PasswordInput } from '../components/ui';
 import { useAuth } from '../auth/useAuth';
 import { ApiRequestError } from '../lib/api';
@@ -43,7 +43,7 @@ export function ChangePasswordPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-sm flex-col pt-12">
+    <main id="conteudo" className="mx-auto flex max-w-sm flex-col pt-12">
       <Card>
         <h1 className="text-xl font-semibold text-fg">Defina sua nova senha</h1>
         <CardDescription>
@@ -81,6 +81,6 @@ export function ChangePasswordPage() {
           </Button>
         </form>
       </Card>
-    </div>
+    </main>
   );
 }

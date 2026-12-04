@@ -22,7 +22,8 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
           {label}
           {props.required && (
             <span className="text-danger" aria-hidden="true">
-              {' '}*
+              {' '}
+              *
             </span>
           )}
         </label>
