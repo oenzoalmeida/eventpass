@@ -174,6 +174,8 @@ export async function taskRoutes(app: FastifyInstance) {
   app.get('/api/tasks/:id/logs', read, async (request, reply) => {
     const params = parseOr400(idParam, request.params, reply);
     if (!params) return;
+    const owned = await app.db.all<{ id: number }>('SELECT id FROM tasks WHERE id = ? AND org_id = ?', [params.id, request.principal!.orgId]);
+    if (owned.length === 0) return reply.code(404).send({ error: 'not_found', message: 'Tarefa não encontrada.' });
     const rows = await app.db.all<{ id: number; ts: Date; attempt: number; level: string; message: string; fields: unknown }>(
       `SELECT id, ts, attempt, level, message, fields FROM task_logs WHERE task_id = ? AND org_id = ? ORDER BY id LIMIT 500`,
       [params.id, request.principal!.orgId],

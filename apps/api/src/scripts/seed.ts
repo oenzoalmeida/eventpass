@@ -20,12 +20,13 @@ const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? 'syncflow-demo-2026';
 const RUN_WORKER = process.env.SEED_SKIP_RUN !== '1';
 
 const { db } = await openDb(loadEnv());
-const sql = (db as PgClient).sql;
+const sql = (db as PgClient).raw();
 
-const [org] = await sql`
+const [orgRaw] = await sql`
   INSERT INTO organizations (slug, name, is_demo) VALUES ('demo', 'Demonstração SyncFlow', TRUE)
   ON CONFLICT (slug) DO UPDATE SET is_demo = TRUE
   RETURNING id`;
+const org = orgRaw!;
 
 const hash = await hashPassword(DEMO_PASSWORD);
 const users: Array<[string, string, string]> = [
@@ -85,20 +86,20 @@ if (RUN_WORKER) {
   await worker.start();
   const deadline = Date.now() + 90_000;
   for (;;) {
-    const [pending] = await sql`
+    const [pendingRaw] = await sql`
       SELECT count(*)::int AS n FROM tasks
       WHERE org_id = ${org.id} AND status IN ('queued', 'running') AND run_at <= now()`;
-    if (pending.n === 0 || Date.now() > deadline) break;
+    if (pendingRaw!.n === 0 || Date.now() > deadline) break;
     await new Promise((r) => setTimeout(r, 400));
   }
   await worker.stop();
-  const [stats] = await sql`
+  const [statsRaw] = await sql`
     SELECT
       count(*) FILTER (WHERE status = 'succeeded')::int AS ok,
       count(*) FILTER (WHERE status = 'dead')::int AS dead,
       count(*) FILTER (WHERE status = 'queued')::int AS queued
     FROM tasks WHERE org_id = ${org.id}`;
-  console.log(`Execução da semente: ${stats.ok} concluídas, ${stats.dead} na DLQ, ${stats.queued} agendadas/pendentes.`);
+  console.log(`Execução da semente: ${statsRaw!.ok} concluídas, ${statsRaw!.dead} na DLQ, ${statsRaw!.queued} agendadas/pendentes.`);
 }
 
 await db.close();

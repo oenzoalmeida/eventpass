@@ -50,7 +50,8 @@ export interface EnqueueResult {
   deduplicated: boolean;
 }
 
-const json = (v: unknown) => JSON.stringify(v ?? null);
+// postgres.js serializa o parâmetro conforme o tipo jsonb da coluna: passar o valor, não uma string JSON (evita codificação dupla).
+const json = (v: unknown) => (v ?? null) as never;
 
 export function validatePayload(type: string, payload: unknown): Record<string, unknown> {
   const schema = (TASK_TYPE_SCHEMAS as Record<string, (typeof TASK_TYPE_SCHEMAS)[TaskType]>)[type];
