@@ -36,7 +36,7 @@ export function PerformancePage() {
             <Stat label="Concluídas" value={metrics.data.window.completed} />
             <Stat
               label="Taxa de sucesso"
-              value={metrics.data.window.successRate == null ? '—' : `${(metrics.data.window.successRate * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`}
+              value={metrics.data.window.successRate == null ? '—' : `${(metrics.data.window.successRate).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`}
             />
             <Stat label="Vazão/min" value={metrics.data.window.throughputPerMinute.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} />
             <Stat label="Espera p95" value={formatMs(metrics.data.window.waitMs.p95)} hint={`p50 ${formatMs(metrics.data.window.waitMs.p50)} · p99 ${formatMs(metrics.data.window.waitMs.p99)}`} />
@@ -51,7 +51,7 @@ export function PerformancePage() {
               {metrics.data.series.map((s) => {
                 const max = Math.max(1, ...metrics.data.series.map((x) => x.succeeded + x.failed));
                 return (
-                  <div key={s.t} className="flex flex-1 flex-col justify-end gap-px" title={`${new Date(s.t).toLocaleString('pt-BR')}: ✓${s.succeeded} ✗${s.failed} +${s.enqueued}`}>
+                  <div key={s.t} className="flex h-full flex-1 flex-col justify-end gap-px" title={`${new Date(s.t).toLocaleString('pt-BR')}: ✓${s.succeeded} ✗${s.failed} +${s.enqueued}`}>
                     <div className="bg-success" style={{ height: `${(s.succeeded / max) * 100}%` }} />
                     <div className="bg-danger" style={{ height: `${(s.failed / max) * 100}%` }} />
                   </div>

@@ -63,7 +63,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <ThemeToggle />
+            <span className="hidden sm:block">
+              <ThemeToggle />
+            </span>
             <span className="hidden text-xs text-fg-muted sm:inline">
               {user?.name} · {user ? ROLE_LABEL[user.role] : ''}
             </span>
@@ -85,6 +87,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </div>
         {open && (
           <nav aria-label="Principal" className="border-t border-border px-4 py-2 md:hidden">
+            <div className="py-2 sm:hidden">
+              <ThemeToggle />
+            </div>
             {items.map((i) => (
               <Link
                 key={i.href}

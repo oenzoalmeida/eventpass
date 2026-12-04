@@ -46,7 +46,7 @@ export function OverviewPage() {
           <div className="mt-4 flex h-32 items-end gap-1" role="img" aria-label="Gráfico de barras da atividade recente">
             {m.series.length === 0 && <p className="text-sm text-fg-muted">Sem atividade na janela.</p>}
             {m.series.map((s) => (
-              <div key={s.t} className="flex flex-1 flex-col justify-end gap-px" title={`${new Date(s.t).toLocaleTimeString('pt-BR')}: +${s.enqueued} / ✓${s.succeeded} / ✗${s.failed}`}>
+              <div key={s.t} className="flex h-full flex-1 flex-col justify-end gap-px" title={`${new Date(s.t).toLocaleTimeString('pt-BR')}: +${s.enqueued} / ✓${s.succeeded} / ✗${s.failed}`}>
                 <div className="bg-primary/40" style={{ height: `${(s.enqueued / maxSeries) * 100}%` }} />
                 <div className="bg-success" style={{ height: `${(s.succeeded / maxSeries) * 100}%` }} />
                 <div className="bg-danger" style={{ height: `${(s.failed / maxSeries) * 100}%` }} />
@@ -64,7 +64,7 @@ export function OverviewPage() {
           <CardTitle>Janela atual</CardTitle>
           <dl className="mt-3 space-y-2 text-sm">
             <div className="flex justify-between"><dt className="text-fg-muted">Concluídas na janela</dt><dd className="tabular-nums">{m.window.completed}</dd></div>
-            <div className="flex justify-between"><dt className="text-fg-muted">Taxa de sucesso</dt><dd className="tabular-nums">{m.window.successRate == null ? '—' : `${(m.window.successRate * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`}</dd></div>
+            <div className="flex justify-between"><dt className="text-fg-muted">Taxa de sucesso</dt><dd className="tabular-nums">{m.window.successRate == null ? '—' : `${(m.window.successRate).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`}</dd></div>
             <div className="flex justify-between"><dt className="text-fg-muted">Vazão</dt><dd className="tabular-nums">{m.window.throughputPerMinute.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}/min</dd></div>
             <div className="flex justify-between"><dt className="text-fg-muted">Espera p50 / p95</dt><dd className="tabular-nums">{formatMs(m.window.waitMs.p50)} / {formatMs(m.window.waitMs.p95)}</dd></div>
             <div className="flex justify-between"><dt className="text-fg-muted">Execução p50 / p95</dt><dd className="tabular-nums">{formatMs(m.window.runMs.p50)} / {formatMs(m.window.runMs.p95)}</dd></div>
