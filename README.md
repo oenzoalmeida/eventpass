@@ -1,8 +1,14 @@
 # SyncFlow
 
-Plataforma distribuída de processamento de tarefas, derivada do EventPass. Node, TypeScript, React e **Postgres como única infraestrutura de fila** (`FOR UPDATE SKIP LOCKED`; sem Redis nem RabbitMQ).
+Plataforma distribuída de processamento de tarefas. Node, TypeScript, React e **Postgres como única infraestrutura de fila** (`FOR UPDATE SKIP LOCKED`; sem Redis nem RabbitMQ).
 
-> Estado: auditado e mesclado (PR #38, 04/12/2026). Disponibilização inicial pelo GitHub, Docker Compose e documentação, **sem hospedagem online**. Este repositório foi renomeado de `eventpass` para `syncflow` (mesmo repositório: ID, histórico e data de criação preservados). O app EventPass publicado na AWS não foi alterado. O código original está preservado na branch `preserve/eventpass-original-fb497a8` (SHA `fb497a8f88261a2a21852c51a4a9ecdff8947984`).
+**Demonstração online:** https://syncflow-demo-oe-bzgygpc9h0hub0h5.brazilsouth-01.azurewebsites.net
+
+Contas públicas de demonstração (também na tela de login): `operador@demo.test` (cria e cancela tarefas) e `leitor@demo.test` (somente leitura). Senha: `SyncFlow-Demo-2026`. Não use dados reais. Troca de senha, usuários e chaves de API ficam desativados na demonstração, e as tarefas são apagadas após 6 horas.
+
+A demonstração roda no plano gratuito do Azure App Service com Postgres no Neon. A primeira requisição depois de um período parado pode demorar. Detalhes e limites: `docs/syncflow/hospedagem.md`.
+
+![Visão geral](docs/syncflow/screenshots/desktop-visao-geral.png)
 
 ## O que existe
 
@@ -25,7 +31,7 @@ npm run dev                      # API + painel
 npm run worker -w @syncflow/api  # em outro terminal; rode quantos quiser
 ```
 
-Dados de demonstração (organização marcada como demo, nomes claramente fictícios, executados por um worker real): `npm run db:seed`.
+Dados de demonstração (organização marcada como demo, nomes de exemplo, executados por um worker real): `npm run db:seed`.
 
 ### Docker Compose
 
@@ -33,7 +39,7 @@ Dados de demonstração (organização marcada como demo, nomes claramente fict�
 docker compose up --build --scale worker=4
 ```
 
-Sobe Postgres 16, migração, API com painel (`http://localhost:3333`) e workers escaláveis. **Não foi executado no ambiente de desenvolvimento** (sem Docker); a validação funcional fica a cargo do job `compose` do GitHub Actions. Veja `docs/syncflow/limitacoes.md`.
+Sobe Postgres 16, migração, API com painel (`http://localhost:3333`) e workers escaláveis. A validação funcional roda no job `compose` do GitHub Actions. Veja `docs/syncflow/limitacoes.md`.
 
 ## Testes e experimentos
 
@@ -53,12 +59,8 @@ Resultados, método e limites: `docs/syncflow/experimentos.md`.
 | `docs/syncflow/academico.md`           | Concorrência, transações, at-least-once, idempotência  |
 | `docs/syncflow/experimentos.md`        | Experimentos reproduzíveis e resultados reais          |
 | `docs/syncflow/seguranca.md`           | Autenticação, papéis, isolamento, superfície de ataque |
-| `docs/syncflow/hospedagem-gratuita.md` | Avaliação de hospedagem gratuita                       |
+| `docs/syncflow/hospedagem.md`          | Hospedagem da demonstração e limites                   |
 | `docs/syncflow/runbook-recuperacao.md` | Operação e recuperação                                 |
 | `docs/syncflow/limitacoes.md`          | Limites conhecidos                                     |
 
-Capturas reais (desktop 1440x900 e mobile 390x844, dados fictícios): `docs/syncflow/screenshots/`. Gere de novo com `scripts/screenshots.mjs`.
-
-## Custo
-
-R$ 0,00. Nenhum serviço pago, cartão ou hospedagem foi usado.
+Capturas reais (desktop 1440x900 e mobile 390x844, dados de demonstração, app publicado): `docs/syncflow/screenshots/`. Gere de novo com `scripts/screenshots.mjs`.
