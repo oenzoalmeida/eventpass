@@ -42,9 +42,9 @@ Revisão de `queue/core.ts` e `worker/worker.ts`:
 - **Heartbeat:** renova o lease de tarefas do próprio worker e informa `lost` quando perdeu a posse; o worker aborta o que perdeu e atende pedidos de cancelamento.
 - **Timeout e reaper:** recupera tarefas com lease vencido (`abandoned`) ou que passaram de `timeout_seconds + graça` (`timed_out`), em transação com `FOR UPDATE SKIP LOCKED`, respeitando `max_attempts` (vai para `dead`) e backoff com jitter.
 - **Concorrência claim × reaper × complete:** todos travam a mesma linha; o perdedor encontra o estado já mudado e não altera nada (conclusão retorna `false`).
-- **Fencing do heartbeat (corrigido):** o heartbeat agora valida a posse por worker **e** tentativa (`locked_by` e `attempts`, via `unnest` das duplas id/tentativa). Uma execução antiga (tentativa N) não renova o lease da nova tentativa (N+1), mesmo que o mesmo worker a tenha reivindicado de novo; a tarefa volta em `lost` e o worker a aborta. Teste de regressão: `fencing do heartbeat: tentativa antiga não renova o lease de uma nova tentativa` (sem a correção ele falha: o heartbeat antigo era aceito).
+- **Fencing do heartbeat:** o heartbeat agora valida a posse por worker **e** tentativa (`locked_by` e `attempts`, via `unnest` das duplas id/tentativa). Uma execução antiga (tentativa N) não renova o lease da nova tentativa (N+1), mesmo que o mesmo worker a tenha reivindicado de novo; a tarefa volta em `lost` e o worker a aborta. Teste: `fencing do heartbeat: tentativa antiga não renova o lease de uma nova tentativa`.
 - **Entrega at-least-once** permanece (veja acima).
 
-## Custo
+## Custo computacional do claim
 
 O claim usa o índice parcial de tarefas enfileiradas, então custa O(log n) por claim em condições normais. O reaper varre apenas tarefas em execução. Isto é uma expectativa de projeto; apenas as medições de `experimentos.md` são evidência.

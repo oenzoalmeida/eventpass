@@ -121,10 +121,10 @@ export function FailuresPage() {
                     </Badge>
                   </td>
                   <td className="max-w-64 truncate px-3 py-2 text-fg-muted" title={f.error ?? ''}>
-                    {f.error ?? '—'}
+                    {f.error ?? '-'}
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap text-fg-muted">
-                    {f.finishedAt ? formatDateTime(f.finishedAt) : '—'}
+                    {f.finishedAt ? formatDateTime(f.finishedAt) : '-'}
                   </td>
                 </tr>
               ))}

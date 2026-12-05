@@ -18,7 +18,21 @@ import { orgRoutes } from './routes/org.js';
 import { buildOpenApi } from './openapi.js';
 import { serveWeb } from './static.js';
 
-export async function buildApp(env: Env, db: DbClient) {
+export interface BuildAppOptions {
+  /** Chamado depois que uma requisição bem-sucedida cria ou reenfileira tarefas. */
+  onWork?: () => void;
+}
+
+/** Rotas que alteram credenciais compartilhadas; ficam bloqueadas na demonstração pública. */
+const DEMO_BLOCKED: Array<[string, RegExp]> = [
+  ['POST', /^\/api\/auth\/change-password$/],
+  ['POST', /^\/api\/org\/users$/],
+  ['PATCH', /^\/api\/org\/users\/[^/]+$/],
+  ['POST', /^\/api\/org\/api-keys$/],
+  ['DELETE', /^\/api\/org\/api-keys\/[^/]+$/],
+];
+
+export async function buildApp(env: Env, db: DbClient, options: BuildAppOptions = {}) {
   const app = Fastify({
     logger: env.NODE_ENV === 'test' ? false : { level: 'info' },
     trustProxy: env.NODE_ENV === 'production',
@@ -59,6 +73,29 @@ export async function buildApp(env: Env, db: DbClient) {
       }
     }
   });
+  if (env.DEMO_PUBLIC) {
+    app.addHook('onRequest', async (request, reply) => {
+      const path = request.url.split('?')[0]!;
+      if (DEMO_BLOCKED.some(([m, re]) => m === request.method && re.test(path))) {
+        return reply.code(403).send({
+          error: 'disabled_in_demo',
+          message: 'Esta ação está desativada na demonstração pública.',
+        });
+      }
+    });
+  }
+  if (options.onWork) {
+    const onWork = options.onWork;
+    app.addHook('onResponse', async (request, reply) => {
+      const path = request.url.split('?')[0]!;
+      if (
+        request.method === 'POST' &&
+        (path === '/api/tasks' || path === '/api/tasks/retry') &&
+        reply.statusCode < 400
+      )
+        onWork();
+    });
+  }
   app.addHook('preHandler', loadPrincipal(db));
   // Erros transientes (ex.: conexão Postgres) retornam o mesmo contrato
   // {error, message} das respostas de erro intencionais, com log do causador.
@@ -97,7 +134,7 @@ export async function buildApp(env: Env, db: DbClient) {
   purge.unref();
   app.addHook('onClose', async () => clearInterval(purge));
 
-  await app.register(healthRoutes);
+  await app.register(healthRoutes(env));
   await app.register(authRoutes(env));
   await app.register(taskRoutes);
   await app.register(queueRoutes);

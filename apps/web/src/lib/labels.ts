@@ -32,14 +32,14 @@ export const RUN_STATUS_TONE: Record<string, Tone> = {
 };
 
 export const formatMs = (ms: number | null | undefined): string => {
-  if (ms == null) return '—';
+  if (ms == null) return '-';
   if (ms < 1000) return `${Math.round(ms)} ms`;
   if (ms < 60_000) return `${(ms / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s`;
   return `${(ms / 60_000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} min`;
 };
 
 export const formatAge = (seconds: number | null | undefined): string => {
-  if (seconds == null) return '—';
+  if (seconds == null) return '-';
   if (seconds < 60) return `${Math.round(seconds)} s`;
   if (seconds < 3600) return `${Math.floor(seconds / 60)} min`;
   if (seconds < 86400) return `${Math.floor(seconds / 3600)} h`;

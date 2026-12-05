@@ -40,9 +40,6 @@ data/
 Thumbs.db
 *.tsbuildinfo
 
-# Local Netlify folder
-.netlify
-.deploy-netlify/
 .mcp.json
 
 # Neon agent integration (local, machine-specific: symlinks e credenciais)

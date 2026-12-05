@@ -1,23 +1,6 @@
 const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeStyle: 'short' });
-const dateLong = new Intl.DateTimeFormat('pt-BR', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-});
-const time = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
-export const formatDateLong = (iso: string) => dateLong.format(new Date(iso));
-export const formatTime = (iso: string) => time.format(new Date(iso));
-
-/** Intervalo amigável: "terça-feira, 12 de novembro de 2026 · 10:00 – 12:00". */
-export function formatRange(startIso: string, endIso: string): string {
-  const sameDay = new Date(startIso).toDateString() === new Date(endIso).toDateString();
-  return sameDay
-    ? `${formatDateLong(startIso)} · ${formatTime(startIso)} – ${formatTime(endIso)}`
-    : `${formatDateTime(startIso)} – ${formatDateTime(endIso)}`;
-}
 
 /** ISO (UTC) → valor de <input type="datetime-local"> no fuso do navegador. */
 export function toLocalInput(iso: string): string {
