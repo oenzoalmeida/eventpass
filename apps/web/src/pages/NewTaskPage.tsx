@@ -158,7 +158,7 @@ export function NewTaskPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
-              label="Prioridade (0–100, menor primeiro)"
+              label="Prioridade (de 0 a 100, maior primeiro)"
               name="priority"
               type="number"
               min={0}

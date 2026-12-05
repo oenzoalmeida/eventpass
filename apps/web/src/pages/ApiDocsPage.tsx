@@ -173,7 +173,7 @@ export function ApiDocsPage() {
                 </td>
                 <td className="px-3 py-2 font-mono text-xs">{e.path}</td>
                 <td className="px-3 py-2">{e.summary}</td>
-                <td className="px-3 py-2 text-xs text-fg-muted">{e.permission ?? '—'}</td>
+                <td className="px-3 py-2 text-xs text-fg-muted">{e.permission ?? '-'}</td>
               </tr>
             ))}
           </tbody>
@@ -209,7 +209,7 @@ export function ApiDocsPage() {
       <Card>
         <CardTitle>Permissões</CardTitle>
         <p className="mt-1 text-sm text-fg-muted">
-          {PERMISSIONS.join(' · ')} — veja a matriz completa em Configurações.
+          {PERMISSIONS.join(' · ')} Veja a matriz completa em Configurações.
         </p>
       </Card>
     </div>

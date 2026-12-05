@@ -43,7 +43,7 @@ export function PerformancePage() {
               label="Taxa de sucesso"
               value={
                 metrics.data.window.successRate == null
-                  ? '—'
+                  ? '-'
                   : `${metrics.data.window.successRate.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
               }
             />

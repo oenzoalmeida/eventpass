@@ -101,7 +101,7 @@ export function OverviewPage() {
               <dt className="text-fg-muted">Taxa de sucesso</dt>
               <dd className="tabular-nums">
                 {m.window.successRate == null
-                  ? '—'
+                  ? '-'
                   : `${m.window.successRate.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`}
               </dd>
             </div>

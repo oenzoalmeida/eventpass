@@ -314,7 +314,7 @@ export function SettingsPage() {
                       className="px-2 py-2"
                       aria-label={`${ROLE_LABEL[r]}: ${ROLE_PERMISSIONS[r].includes(p) ? 'sim' : 'não'}`}
                     >
-                      {ROLE_PERMISSIONS[r].includes(p) ? '✓' : '—'}
+                      {ROLE_PERMISSIONS[r].includes(p) ? '✓' : '-'}
                     </td>
                   ))}
                 </tr>

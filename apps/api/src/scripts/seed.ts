@@ -6,7 +6,7 @@ import { enqueue } from '../queue/core.js';
 import { Worker } from '../worker/worker.js';
 
 /**
- * Semeia dados de demonstração CLARAMENTE FICTÍCIOS em uma organização marcada
+ * Semeia dados de demonstração de exemplo em uma organização marcada
  * (organizations.is_demo = TRUE) e processa as tarefas com um worker real em
  * processo, para que histórico, logs, execuções e métricas sejam resultado de
  * execuções de verdade — nada é inventado direto no banco.
@@ -30,10 +30,10 @@ const org = orgRaw!;
 
 const hash = await hashPassword(DEMO_PASSWORD);
 const users: Array<[string, string, string]> = [
-  ['dono@demo.syncflow.dev', 'Débora Dona (fictício)', 'owner'],
-  ['ana@demo.syncflow.dev', 'Ana Admin (fictício)', 'admin'],
-  ['otto@demo.syncflow.dev', 'Otto Operador (fictício)', 'operator'],
-  ['vera@demo.syncflow.dev', 'Vera Visualizadora (fictício)', 'viewer'],
+  ['dono@demo.syncflow.dev', 'Débora Dona', 'owner'],
+  ['ana@demo.syncflow.dev', 'Ana Admin', 'admin'],
+  ['otto@demo.syncflow.dev', 'Otto Operador', 'operator'],
+  ['vera@demo.syncflow.dev', 'Vera Visualizadora', 'viewer'],
 ];
 for (const [email, name, role] of users) {
   await sql`
@@ -73,7 +73,7 @@ for (let i = 1; i <= 12; i++)
   await put(
     'default',
     'demo.echo',
-    { message: `mensagem fictícia ${i}` },
+    { message: `mensagem de exemplo ${i}` },
     { key: `echo-${i}`, priority: 50 },
   );
 for (let i = 1; i <= 6; i++)
@@ -90,14 +90,14 @@ await put('relatorios', 'demo.report', { windowMinutes: 120 }, { key: 'report-1'
 await put(
   'default',
   'demo.flaky',
-  { failUntilAttempt: 2, message: 'falha transitória fictícia' },
+  { failUntilAttempt: 2, message: 'falha transitória de exemplo' },
   { key: 'flaky-recupera', maxAttempts: 5 },
 );
 // Flaky permanente: termina na dead-letter queue.
 await put(
   'default',
   'demo.flaky',
-  { permanent: true, message: 'falha permanente fictícia' },
+  { permanent: true, message: 'falha permanente de exemplo' },
   { key: 'flaky-morre', maxAttempts: 3 },
 );
 // Créditos com chave de efeito: reprocessamento não duplica lançamento.
@@ -112,7 +112,7 @@ for (let i = 1; i <= 5; i++)
 await put(
   'default',
   'demo.echo',
-  { message: 'tarefa agendada fictícia' },
+  { message: 'tarefa agendada de exemplo' },
   { key: 'agendada-1', runAt: new Date(Date.now() + 45 * 60_000) },
 );
 

@@ -217,7 +217,7 @@ export function TaskDetailPage({ id }: { id: number }) {
                             {RUN_STATUS_LABEL[r.status] ?? r.status}
                           </Badge>
                         </td>
-                        <td className="px-3 py-2 text-fg-muted">{r.error ?? '—'}</td>
+                        <td className="px-3 py-2 text-fg-muted">{r.error ?? '-'}</td>
                       </tr>
                     ))}
                   </tbody>
