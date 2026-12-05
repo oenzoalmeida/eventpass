@@ -45,3 +45,7 @@ Thumbs.db
 # Neon agent integration (local, machine-specific: symlinks e credenciais)
 .claude/
 .codex/
+
+# Ferramentas de desenvolvimento locais
+.agents/
+skills-lock.json
